@@ -238,15 +238,25 @@ export default {
         ]);
         if (!personal || !global) return reply({ error: "وصلت للحد المسموح من الأسئلة اليوم. حاول غداً أو تواصل معنا عبر واتساب." }, 429);
         const model = clean(env.GEMINI_MODEL || "gemini-3.8-flash", 80);
-        const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+        let upstream;
+        try {
+          upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
           method: "POST",
+          signal: AbortSignal.timeout(25000),
           headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: "أنت مساعد ميكانيكا سيارات في مصر. أجب بالعربية المصرية الواضحة. ابدأ بتحديد هل القيادة آمنة أم لا، ثم اذكر الأسباب المحتملة والخطوات الآمنة التالية والتخصص المناسب. لا تجزم بالتشخيص ولا تخترع مواصفات أو أسعاراً. عند أعراض الفرامل أو التوجيه أو دخان أو رائحة وقود أو ارتفاع حرارة شديد، أعطِ تحذيراً واضحاً بالتوقف في مكان آمن وطلب فني/ونش. لا تطلب بيانات شخصية." }] },
             contents: [{ role: "user", parts: [{ text: "السيارة: " + (car || "غير محددة") + "\nالأعراض: " + q }] }],
             generationConfig: { temperature: 0.3, maxOutputTokens: 700 }
           })
-        });
+          });
+        } catch (err) {
+          console.log("Gemini connection error", String(err));
+          if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+            return reply({ error: "استغرق الاتصال بالمساعد وقتاً أطول من اللازم. حاول مرة أخرى." }, 504);
+          }
+          return reply({ error: "تعذر الاتصال بخدمة المساعد. تحقق من إعدادات Gemini وحاول لاحقاً." }, 502);
+        }
         const data = await upstream.json().catch(() => ({}));
         if (!upstream.ok) {
           console.log("Gemini error", upstream.status, JSON.stringify(data).slice(0, 1200));
