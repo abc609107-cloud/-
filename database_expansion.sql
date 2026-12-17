@@ -1,6 +1,5 @@
 -- سكة: توسعة موسوعة بيانات السيارات — Migration آمنة على D1
 -- شغّل هذا الملف مرة واحدة في Cloudflare D1 Console على قاعدة sekka-db.
-PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS data_sources (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
