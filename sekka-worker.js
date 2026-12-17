@@ -246,7 +246,7 @@ export default {
           env.DB.prepare("SELECT c.code,c.system,c.title,c.symptoms AS details,c.severity,d.name AS source_name FROM dtc_codes c LEFT JOIN data_sources d ON d.id=c.source_id WHERE (c.make='' OR c.make=?) AND (c.model='' OR c.model=?) ORDER BY c.code LIMIT 200").bind(make,model).all(),
           env.DB.prepare("SELECT v.system,v.component,v.description,v.location,d.name AS source_name FROM vehicle_components v LEFT JOIN data_sources d ON d.id=v.source_id WHERE v.make=? AND v.model=? AND ? BETWEEN v.year_from AND v.year_to ORDER BY v.system,v.component LIMIT 150").bind(make,model,year).all()
         ]);
-        return reply({vehicle:{make,model,year,engine,market:"مصر"},specs:specs.results||[],maintenance:maintenance.results||[],dtcs:dtcs.results||[],components:components.results||[]},{status:200});
+        return reply({vehicle:{make,model,year,engine,market:"مصر"},specs:specs.results||[],maintenance:maintenance.results||[],dtcs:dtcs.results||[],components:components.results||[]});
       }
 
       if (path === "/api/requests" && req.method === "POST") {
