@@ -1,0 +1,8 @@
+name = "sekka-worker"
+main = "sekka-worker.js"
+compatibility_date = "2026-12-17"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sekka-db"
+database_id = "PUT_YOUR_D1_DATABASE_ID_HERE"
