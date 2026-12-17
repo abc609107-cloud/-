@@ -5,4 +5,4 @@ compatibility_date = "2026-12-17"
 [[d1_databases]]
 binding = "DB"
 database_name = "sekka-db"
-database_id = "PUT_YOUR_D1_DATABASE_ID_HERE"
+database_id = "4bb515df-25e6-4895-b19e-8d5b09437680"
