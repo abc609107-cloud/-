@@ -1,0 +1,236 @@
+// سكة — Cloudflare Worker
+// الإعداد: اربط D1 باسم DB، ثم أضف GEMINI_API_KEY كـ Secret.
+// لا تضع مفاتيح API داخل هذا الملف أو داخل واجهة المتصفح.
+
+const PER_VISITOR = 10;
+const PER_DAY = 200;
+const WA = "201067816535";
+
+const HTML = String.raw`<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b6b4f">
+<meta name="description" content="سكة — اطلب صيانة سيارتك، ابحث عن بيانات سيارتك، واسأل الميكانيكي الذكي.">
+<title>سكة | طريقك للصيانة الصح</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f7f5;--card:#fff;--ink:#142820;--muted:#62746b;--line:#dce6e0;--green:#087451;--green2:#075b40;--lime:#d8f36a;--soft:#eaf4ee;--shadow:0 12px 34px #183d2b0d}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}a{color:inherit}.shell{width:min(1120px,calc(100% - 32px));margin:auto}
+header{position:sticky;top:0;z-index:10;background:#f4f7f5ed;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.head{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:10px;font:900 25px Cairo,sans-serif;text-decoration:none}.brandmark{width:38px;height:38px;border-radius:13px;background:var(--lime);display:grid;place-items:center;color:#173323;font-size:23px}
+nav{display:flex;gap:7px;overflow:auto;scrollbar-width:none;padding:8px 0}nav a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:7px 12px;border-radius:30px;font-size:14px;font-weight:600}nav a:hover,nav a.active{background:var(--soft);color:var(--green)}
+.hero{padding:54px 0 34px;display:grid;grid-template-columns:1.08fr .92fr;gap:32px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--soft);color:var(--green);border-radius:30px;padding:6px 13px;font-size:13px;font-weight:700}
+h1,h2,h3{font-family:Cairo,Tahoma,sans-serif;line-height:1.4}h1{font-size:clamp(34px,5vw,58px);margin:16px 0 12px;font-weight:900;letter-spacing:-1px}h1 span{color:var(--green)}.lead{font-size:18px;color:var(--muted);max-width:570px;margin:0}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}.btn{border:0;border-radius:13px;background:var(--green);color:#fff;padding:12px 18px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:.18s}.btn:hover{background:var(--green2);transform:translateY(-1px)}.btn.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.55;cursor:wait;transform:none}
+.hero-card{background:var(--green);color:#fff;border-radius:26px;padding:26px;box-shadow:var(--shadow);position:relative;overflow:hidden}.hero-card:after{content:"";position:absolute;width:210px;height:210px;border:34px solid #ffffff13;border-radius:50%;left:-70px;bottom:-120px}.hero-card h2{font-size:24px;margin:0 0 8px}.hero-card p{color:#d8e9e0;margin:0 0 18px}.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#ffffff14;border:1px solid #ffffff20;border-radius:15px;padding:13px}.stat b{display:block;font:800 23px Cairo}.stat small{color:#d8e9e0}
+section{padding:28px 0;scroll-margin-top:105px}.section-title{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:16px}.section-title h2{font-size:27px;margin:0}.section-title p{margin:0;color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:21px;box-shadow:var(--shadow)}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:var(--ink)}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fbfdfb;color:var(--ink);outline:none;min-height:46px}textarea{resize:vertical}input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #08745118}
+form{display:grid;gap:13px}.form-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hint,.status{font-size:13px;color:var(--muted)}.status{min-height:22px}.status.error{color:#b42318}.status.ok{color:var(--green)}
+.pill{display:inline-block;background:var(--soft);color:var(--green);border-radius:30px;padding:4px 10px;font-size:12px;font-weight:700}
+.vehicle-fields{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.vehicle-fields .wide{grid-column:1/-1}.results{display:grid;gap:8px;margin-top:12px}.result{padding:12px;border:1px solid var(--line);border-radius:12px;background:#fbfdfb}
+.service{padding:17px;border-radius:16px;background:var(--soft);min-height:120px}.service b{display:block;font:700 17px Cairo;margin:7px 0 3px}.service p{font-size:13px;color:var(--muted);margin:0}
+.notice{background:#fff8df;border:1px solid #f0df9d;padding:13px 16px;border-radius:14px;color:#59491c}
+footer{margin-top:36px;background:#142820;color:#dce9e2;padding:30px 0}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.foot p{margin:4px 0;color:#b7c9bf;font-size:13px}
+.fab{position:fixed;bottom:18px;left:18px;z-index:9;border-radius:99px;background:#19a35b;color:#fff;padding:12px 17px;text-decoration:none;font-weight:800;box-shadow:0 8px 24px #0003}
+[hidden]{display:none!important}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:34px}.hero-card{order:-1}.grid2,.grid3{grid-template-columns:1fr}.head{align-items:flex-start;flex-direction:column;gap:0;padding-top:8px}.head nav{width:100%}.section-title{align-items:flex-start;flex-direction:column}.vehicle-fields{grid-template-columns:1fr}.vehicle-fields .wide{grid-column:auto}.shell{width:min(100% - 24px,1120px)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="shell head"><a class="brand" href="#home"><span class="brandmark">↗</span> سِكّة</a>
+<nav aria-label="التنقل"><a href="#home" class="active">الرئيسية</a><a href="#catalog">بيانات السيارات</a><a href="#request">طلب صيانة</a><a href="#ai">الميكانيكي الذكي</a><a href="#services">الخدمات</a></nav></div></header>
+<main class="shell">
+<div class="hero" id="home"><div><span class="eyebrow">● مساعدك في طريق الصيانة</span><h1>عربيتك محتاجة صيانة؟<br><span>خليك في السكة الصح.</span></h1><p class="lead">حدد بيانات سيارتك، اعرف معلوماتها الأساسية، وابعت طلبك بسهولة. سكة بتسهّل التواصل بينك وبين الورشة.</p><div class="hero-actions"><a class="btn" href="#request">اطلب صيانة الآن ←</a><a class="btn secondary" href="#catalog">ابحث عن سيارتك</a></div></div>
+<aside class="hero-card"><span class="pill" style="background:#ffffff20;color:white">سكة لصيانة السيارات</span><h2>كل اللي يخص عربيتك في مكان واحد</h2><p>كتالوج سيارات قابل للتحديث، طلبات صيانة، ومساعد أولي لفهم الأعطال.</p><div class="statgrid"><div class="stat"><b>24/7</b><small>تصفح الخدمات</small></div><div class="stat"><b>بسهولة</b><small>اختيار بيانات السيارة</small></div></div></aside></div>
+
+<section id="catalog"><div class="section-title"><div><span class="eyebrow">كتالوج السيارات</span><h2>ابحث عن بيانات سيارتك</h2></div><p>اختيار الماركة يحمّل الموديلات والسنوات المتاحة من قاعدة البيانات.</p></div>
+<div class="card"><form id="catalogForm"><div class="vehicle-fields">
+<label>الماركة<select id="make" required><option value="">جارٍ تحميل الماركات...</option></select></label>
+<label>الموديل<select id="model" required disabled><option value="">اختر الماركة أولاً</option></select></label>
+<label>سنة الصنع<select id="year" required disabled><option value="">اختر الموديل أولاً</option></select></label>
+<label>المحرك / الفئة<select id="engine" disabled><option value="">اختر السنة أولاً</option></select></label>
+<label class="wide">بحث سريع (اختياري)<input id="catalogSearch" placeholder="مثال: Hyundai Tucson أو توسان"></label>
+</div><div class="form-actions"><button class="btn" type="submit">اعرض بيانات السيارة</button><span id="catalogStatus" class="status" role="status"></span></div></form><div id="vehicleResult" class="results" aria-live="polite"></div><p class="hint">تنبيه: دقة التغطية تعتمد على السجلات التي تمت إضافتها إلى قاعدة البيانات. يمكن توسيع الكتالوج بإضافة الماركات والموديلات والفئات من ملف SQL.</p></div></section>
+
+<section id="request"><div class="section-title"><div><span class="eyebrow">طلب خدمة</span><h2>اطلب صيانة سيارتك</h2></div><p>سيتم حفظ الطلب في قاعدة بيانات سكة ثم يمكنك إرساله عبر واتساب.</p></div>
+<div class="card"><form id="requestForm"><div class="grid2">
+<label>الاسم<input name="name" required maxlength="100" autocomplete="name"></label><label>رقم الموبايل<input name="phone" type="tel" required inputmode="tel" placeholder="01xxxxxxxxx"></label>
+<label>الماركة<select name="make" id="rMake" required><option value="">اختر الماركة</option></select></label><label>الموديل<input name="model" id="rModel" required placeholder="اختر من الكتالوج أو اكتب الموديل"></label>
+<label>سنة الصنع<input name="year" id="rYear" type="number" min="1950" max="2035" placeholder="مثال: 2020"></label><label>المحرك<input name="engine" id="rEngine" placeholder="مثال: 2.0 أو غير محدد"></label>
+<label>الخدمة المطلوبة<select name="service"><option>ميكانيكا</option><option>كهرباء</option><option>تكييف</option><option>عفشة وكاوتش</option><option>سمكرة ودهان</option><option>زيت وصيانة دورية</option><option>ونش أو عطل على الطريق</option></select></label><label>المنطقة / العنوان<input name="location" required placeholder="المدينة والشارع"></label>
+<label class="wide">وصف المشكلة<textarea name="problem" rows="3" maxlength="1500" placeholder="اشرح الأعراض ومتى تظهر..."></textarea></label></div><div class="form-actions"><button class="btn" type="submit">احفظ وجهّز الطلب</button><span id="requestStatus" class="status" role="status"></span></div></form><div id="requestResult" class="results" hidden></div></div></section>
+
+<section id="ai"><div class="section-title"><div><span class="eyebrow">مساعد ذكي</span><h2>اسأل الميكانيكي</h2></div><p>إرشاد مبدئي وليس بديلاً عن الفحص الفني.</p></div><div class="card"><form id="aiForm"><label>بيانات السيارة<input id="aiCar" placeholder="مثال: Hyundai Tucson 2020 2.0"></label><label>صف المشكلة<textarea id="aiQuestion" rows="4" required maxlength="800" placeholder="مثال: لمبة المحرك بتنور والعربية بتنتش..."></textarea></label><div class="form-actions"><button class="btn" id="aiButton" type="submit">اسأل الآن</button><span id="aiStatus" class="status" role="status"></span></div></form><div id="aiAnswer" class="result" style="margin-top:14px" hidden aria-live="polite"></div><p class="hint">لو هناك مشكلة في الفرامل أو التوجيه أو دخان أو رائحة وقود، أوقف السيارة في مكان آمن ولا تواصل القيادة.</p></div></section>
+
+<section id="services"><div class="section-title"><div><span class="eyebrow">خدمات سكة</span><h2>نساعدك في إيه؟</h2></div></div><div class="grid3">
+<div class="service">🔧<b>ميكانيكا وكهرباء</b><p>طلبات فحص وإصلاح الأعطال.</p></div><div class="service">❄️<b>تكييف وعفشة</b><p>صيانة التكييف والتعليق والإطارات.</p></div><div class="service">🚨<b>مساعدة على الطريق</b><p>طلب ونش أو خدمة طوارئ.</p></div></div>
+<div class="notice" style="margin-top:16px">في حالة وجود إصابة أو حادث طارئ في مصر، اتصل بالإسعاف 123 أو الشرطة 122 حسب الحالة.</div></section>
+</main>
+<footer><div class="shell foot"><div><b style="font:800 22px Cairo">سِكّة</b><p>منصة لتسهيل الوصول إلى خدمات صيانة السيارات.</p></div><div><b>تواصل معنا</b><p>واتساب: 01067816535</p><p>سكة وسيط للتواصل، ولا تضمن تشخيصاً أو سعراً قبل الفحص.</p></div></div></footer>
+<a class="fab" href="https://wa.me/201067816535" target="_blank" rel="noopener">واتساب</a>
+
+<script>
+const $ = id => document.getElementById(id);
+const json = async (url, options={}) => { const r=await fetch(url,options); const j=await r.json().catch(()=>({error:"استجابة غير مفهومة"})); if(!r.ok) throw new Error(j.error||"حدث خطأ"); return j; };
+const setStatus=(id,msg,kind="")=>{const el=$(id);el.textContent=msg;el.className="status "+kind;};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let catalogCache={makes:[],models:[],years:[],engines:[]};
+function options(el, rows, placeholder, valueKey="name"){el.replaceChildren(new Option(placeholder,""));rows.forEach(x=>el.add(new Option(x[valueKey],x[valueKey])));el.disabled=!rows.length;}
+async function loadMakes(){try{const d=await json("/api/catalog");catalogCache.makes=d.makes||[];options($("make"),catalogCache.makes,"اختر الماركة");options($("rMake"),catalogCache.makes,"اختر الماركة");}catch(e){$("make").innerHTML='<option value="">تعذر تحميل الكتالوج</option>';setStatus("catalogStatus","تأكد من ربط قاعدة D1 وتشغيل ملف schema.sql","error");}}
+$("make").addEventListener("change",async()=>{options($("model"),[],"جارٍ التحميل...");options($("year"),[],"اختر الموديل أولاً");options($("engine"),[],"اختر السنة أولاً");try{const d=await json("/api/catalog?make="+encodeURIComponent($("make").value));catalogCache.models=d.models||[];options($("model"),catalogCache.models,"اختر الموديل");}catch(e){setStatus("catalogStatus",e.message,"error");}});
+$("model").addEventListener("change",async()=>{options($("year"),[],"جارٍ التحميل...");options($("engine"),[],"اختر السنة أولاً");try{const d=await json("/api/catalog?make="+encodeURIComponent($("make").value)+"&model="+encodeURIComponent($("model").value));catalogCache.years=d.years||[];options($("year"),catalogCache.years.map(y=>({name:String(y)})),"اختر السنة");}catch(e){setStatus("catalogStatus",e.message,"error");}});
+$("year").addEventListener("change",async()=>{options($("engine"),[],"جارٍ التحميل...");try{const d=await json("/api/catalog?make="+encodeURIComponent($("make").value)+"&model="+encodeURIComponent($("model").value)+"&year="+encodeURIComponent($("year").value));catalogCache.engines=d.engines||[];options($("engine"),catalogCache.engines.map(x=>({name:x})), "اختر المحرك / الفئة");}catch(e){setStatus("catalogStatus",e.message,"error");}});
+$("catalogForm").addEventListener("submit",e=>{e.preventDefault();const v={make:$("make").value,model:$("model").value,year:$("year").value,engine:$("engine").value||"غير محدد"};const html='<div class="result"><b>'+esc(v.make+" "+v.model)+" — "+esc(v.year)+'</b><br>المحرك / الفئة: '+esc(v.engine)+'<br><span class="hint">هذه بيانات التعريف المتاحة في كتالوج سكة. بيانات المواصفات التفصيلية تحتاج سجلاً موثقاً لكل فئة وسوق.</span></div>'; $("vehicleResult").innerHTML=html;$("rMake").value=v.make;$("rModel").value=v.model;$("rYear").value=v.year;$("rEngine").value=v.engine;setStatus("catalogStatus","تم اختيار السيارة","ok");});
+$("catalogSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const q=e.target.value.trim();if(q)setStatus("catalogStatus","استخدم قوائم الماركة والموديل لتحديد نتيجة دقيقة.","");}});
+$("requestForm").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget;const data=Object.fromEntries(new FormData(f));const phone=data.phone.replace(/[^\d+]/g,"").replace(/^(\+?20|0020)/,"0");if(!/^01[0125]\d{8}$/.test(phone)){setStatus("requestStatus","اكتب رقم موبايل مصري صحيح من 11 رقم.","error");return;}data.phone=phone;const b=f.querySelector("button");b.disabled=true;setStatus("requestStatus","جارٍ حفظ الطلب...");try{const d=await json("/api/requests",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)});const msg="طلب صيانة جديد — سكة\nرقم الطلب: "+d.id+"\n"+Object.entries(data).map(([k,v])=>k+": "+v).join("\n");$("requestResult").hidden=false;$("requestResult").innerHTML='<div class="result"><b>تم حفظ طلبك بنجاح.</b><p>رقم الطلب: '+esc(d.id)+'</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/201067816535?text='+encodeURIComponent(msg)+'">إرسال التفاصيل عبر واتساب</a></div>';setStatus("requestStatus","تم الحفظ في قاعدة البيانات","ok");}catch(err){setStatus("requestStatus",err.message,"error");}finally{b.disabled=false;}});
+$("aiForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("aiButton");b.disabled=true;$("aiAnswer").hidden=false;$("aiAnswer").textContent="جارٍ تحليل الأعراض...";setStatus("aiStatus","");try{const d=await json("/api/ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({car:$("aiCar").value,q:$("aiQuestion").value})});$("aiAnswer").textContent=d.text||"لم يصل رد.";setStatus("aiStatus","تم الرد","ok");}catch(err){$("aiAnswer").textContent=err.message;setStatus("aiStatus","تعذر إكمال الطلب","error");}finally{b.disabled=false;}});
+document.querySelectorAll("nav a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll("nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
+loadMakes();
+</script>
+</body></html>`;
+
+const reply = (data, status = 200, headers = {}) =>
+  Response.json(data, { status, headers: { "cache-control": "no-store", ...headers } });
+
+function clean(value, max = 500) {
+  return String(value ?? "").trim().slice(0, max);
+}
+function validEgyptPhone(value) {
+  const v = clean(value, 30).replace(/[^\d+]/g, "").replace(/^(\+?20|0020)/, "0");
+  return /^01[0125]\d{8}$/.test(v);
+}
+async function visitorKey(req) {
+  const raw = req.headers.get("cf-connecting-ip") || "unknown";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+async function takeLimit(db, key, limit) {
+  const day = new Date().toISOString().slice(0, 10);
+  const result = await db.prepare(
+    `INSERT INTO ai_usage (usage_key, usage_day, count)
+     VALUES (?, ?, 1)
+     ON CONFLICT(usage_key, usage_day) DO UPDATE SET count = count + 1
+     WHERE count < ?
+     RETURNING count`
+  ).bind(key, day, limit).first();
+  return !!result;
+}
+function headers(extra = {}) {
+  return {
+    "content-type": "text/html; charset=utf-8",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "content-security-policy": "default-src 'self' https: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://generativelanguage.googleapis.com; img-src 'self' data: https:; base-uri 'self'; form-action 'self' https://wa.me",
+    ...extra
+  };
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": url.origin, "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type" } });
+
+    if (path === "/" || path === "/index.html") {
+      if (req.method !== "GET") return reply({ error: "Method not allowed" }, 405);
+      return new Response(HTML, { headers: headers({ "cache-control": "public, max-age=300" }) });
+    }
+
+    if (!["GET", "POST"].includes(req.method)) return reply({ error: "Method not allowed" }, 405);
+    const origin = req.headers.get("origin");
+    if (origin && origin !== url.origin) return reply({ error: "غير مسموح" }, 403);
+    if (!env.DB) return reply({ error: "قاعدة البيانات غير مربوطة. اربط D1 باسم DB وشغّل schema.sql." }, 503);
+
+    try {
+      if (path === "/api/health" && req.method === "GET") {
+        await env.DB.prepare("SELECT 1").first();
+        return reply({ ok: true, service: "sekka", database: "connected" });
+      }
+
+      if (path === "/api/catalog" && req.method === "GET") {
+        const make = clean(url.searchParams.get("make"), 80);
+        const model = clean(url.searchParams.get("model"), 100);
+        const year = Number(url.searchParams.get("year"));
+        if (!make) {
+          const rows = await env.DB.prepare("SELECT DISTINCT make AS name FROM vehicle_models WHERE active = 1 ORDER BY make").all();
+          return reply({ makes: rows.results || [] }, 200, { "cache-control": "public, max-age=300" });
+        }
+        if (!model) {
+          const rows = await env.DB.prepare("SELECT DISTINCT model AS name FROM vehicle_models WHERE active = 1 AND make = ? ORDER BY model").bind(make).all();
+          return reply({ models: rows.results || [] }, 200, { "cache-control": "public, max-age=300" });
+        }
+        if (!Number.isInteger(year) || year < 1950 || year > 2035) {
+          const rows = await env.DB.prepare("SELECT MIN(year_from) AS first_year, MAX(year_to) AS last_year FROM vehicle_models WHERE active = 1 AND make = ? AND model = ?").bind(make, model).first();
+          if (!rows || rows.first_year == null) return reply({ years: [] });
+          const years = [];
+          for (let y = rows.last_year; y >= rows.first_year; y--) years.push(y);
+          return reply({ years }, 200, { "cache-control": "public, max-age=300" });
+        }
+        const row = await env.DB.prepare("SELECT engine_options FROM vehicle_models WHERE active = 1 AND make = ? AND model = ? AND ? BETWEEN year_from AND year_to LIMIT 1").bind(make, model, year).first();
+        if (!row) return reply({ engines: ["غير محدد"] });
+        let engines = ["غير محدد"];
+        try { engines = [...new Set(["غير محدد", ...JSON.parse(row.engine_options || "[]")])]; } catch {}
+        return reply({ engines }, 200, { "cache-control": "public, max-age=300" });
+      }
+
+      if (path === "/api/requests" && req.method === "POST") {
+        const b = await req.json().catch(() => null);
+        if (!b || !clean(b.name, 100) || !validEgyptPhone(b.phone) || !clean(b.make, 80) || !clean(b.model, 100) || !clean(b.location, 180)) {
+          return reply({ error: "راجع الاسم ورقم الموبايل وبيانات السيارة والمكان." }, 400);
+        }
+        const id = crypto.randomUUID();
+        await env.DB.prepare(
+          `INSERT INTO service_requests (id, name, phone, make, model, year, engine, service, location, problem, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(id, clean(b.name,100), clean(b.phone,20), clean(b.make,80), clean(b.model,100),
+          Number.isInteger(Number(b.year)) && Number(b.year) > 1949 && Number(b.year) < 2036 ? Number(b.year) : null,
+          clean(b.engine,80), clean(b.service,80), clean(b.location,180), clean(b.problem,1500), new Date().toISOString()).run();
+        return reply({ ok: true, id });
+      }
+
+      if (path === "/api/ask" && req.method === "POST") {
+        if (!env.GEMINI_API_KEY) return reply({ error: "المساعد الذكي غير مفعّل حالياً. تواصل معنا عبر واتساب." }, 503);
+        const b = await req.json().catch(() => null);
+        const q = clean(b?.q, 800), car = clean(b?.car, 120);
+        if (!q) return reply({ error: "اكتب وصف المشكلة أولاً." }, 400);
+        const visitor = await visitorKey(req);
+        const [personal, global] = await Promise.all([
+          takeLimit(env.DB, visitor, PER_VISITOR),
+          takeLimit(env.DB, "all", PER_DAY)
+        ]);
+        if (!personal || !global) return reply({ error: "وصلت للحد المسموح من الأسئلة اليوم. حاول غداً أو تواصل معنا عبر واتساب." }, 429);
+        const model = clean(env.GEMINI_MODEL || "gemini-2.0-flash", 80);
+        const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: "أنت مساعد ميكانيكا سيارات في مصر. أجب بالعربية المصرية الواضحة. ابدأ بتحديد هل القيادة آمنة أم لا، ثم اذكر الأسباب المحتملة والخطوات الآمنة التالية والتخصص المناسب. لا تجزم بالتشخيص ولا تخترع مواصفات أو أسعاراً. عند أعراض الفرامل أو التوجيه أو دخان أو رائحة وقود أو ارتفاع حرارة شديد، أعطِ تحذيراً واضحاً بالتوقف في مكان آمن وطلب فني/ونش. لا تطلب بيانات شخصية." }] },
+            contents: [{ role: "user", parts: [{ text: "السيارة: " + (car || "غير محددة") + "\nالأعراض: " + q }] }],
+            generationConfig: { temperature: 0.3, maxOutputTokens: 700 }
+          })
+        });
+        const data = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) {
+          console.log("Gemini error", upstream.status, JSON.stringify(data).slice(0, 1200));
+          return reply({ error: "تعذر الحصول على رد من المساعد حالياً. حاول لاحقاً." }, 502);
+        }
+        const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("").trim();
+        if (!text) return reply({ error: "لم يصل رد واضح. حاول صياغة السؤال مرة أخرى." }, 502);
+        return reply({ text });
+      }
+
+      return reply({ error: "المسار غير موجود" }, 404);
+    } catch (err) {
+      console.log("Worker error", String(err));
+      return reply({ error: "حدث خطأ داخلي. حاول مرة أخرى بعد قليل." }, 500);
+    }
+  }
+};
