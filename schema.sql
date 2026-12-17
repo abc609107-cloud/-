@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS service_requests (
   service TEXT NOT NULL,
   location TEXT NOT NULL,
   problem TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new'
 );
 CREATE INDEX IF NOT EXISTS idx_requests_created ON service_requests(created_at);
 
