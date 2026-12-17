@@ -3,7 +3,7 @@
 // لا تضع مفاتيح API داخل هذا الملف أو داخل واجهة المتصفح.
 
 const PER_VISITOR = 10;
-const PER_DAY = 200;
+const PER_DAY = 20;
 const PER_REQUESTS = 5; // طلبات صيانة لكل زائر في اليوم
 const WA = "201067816535";
 
