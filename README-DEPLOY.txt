@@ -15,10 +15,13 @@
    - Variable name: `DB`
    - Database: `sekka-db`
 
+### توسعة الكتالوج (ماركات وموديلات وأكواد أعطال عامة)
+بعد schema.sql و database_expansion.sql، شغّل `catalog_expansion.sql` في D1 Console. يمكن إعادة تشغيله بأمان. يضيف نحو 250 موديل في 42 ماركة (نطاقات سنوات تعريفية) و51 كود عطل OBD-II عام. المواصفات وجداول الصيانة الخاصة بكل موديل غير مضافة لأنها تحتاج مصدراً موثقاً.
+
 ## 2) إضافة مفتاح Gemini
 من Worker > Settings > Variables and Secrets:
 - أضف Secret باسم `GEMINI_API_KEY` وضع مفتاح Google AI Studio.
-- اختياري: أضف متغير نصي `GEMINI_MODEL`، والقيمة الافتراضية في الكود `gemini-2.0-flash`.
+- اختياري: أضف متغير نصي `GEMINI_MODEL`، والقيمة الافتراضية في الكود `gemini-3.8-flash`.
 لا تضع المفتاح في HTML أو GitHub أو ملف عام.
 
 ## 3) النشر
