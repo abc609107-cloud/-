@@ -237,7 +237,7 @@ export default {
           takeLimit(env.DB, "all", PER_DAY)
         ]);
         if (!personal || !global) return reply({ error: "وصلت للحد المسموح من الأسئلة اليوم. حاول غداً أو تواصل معنا عبر واتساب." }, 429);
-        const model = clean(env.GEMINI_MODEL || "gemini-2.0-flash", 80);
+        const model = clean(env.GEMINI_MODEL || "gemini-3.8-flash", 80);
         const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
           method: "POST",
           headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
