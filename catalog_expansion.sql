@@ -1,6 +1,4 @@
--- سكة: توسعة كتالوج الماركات والموديلات وأكواد الأعطال العامة. آمنة لإعادة التشغيل.
--- نطاقات السنوات تعريفية للبحث فقط، وليست إثباتاً لتوافر موديل/فئة في السوق المصري. راجعها قبل الاعتماد عليها.
-
+INSERT INTO vehicle_models (make,model,year_from,year_to,engine_options)
 WITH v(make,model,year_from,year_to) AS (VALUES('Hyundai','Creta',2015,2026),
 ('Hyundai','i10',2008,2020),
 ('Hyundai','Grand i10',2014,2026),
@@ -251,14 +249,12 @@ WITH v(make,model,year_from,year_to) AS (VALUES('Hyundai','Creta',2015,2026),
 ('JAC','JS4',2021,2026),
 ('Dongfeng','S30',2013,2020),
 ('Dongfeng','H30',2013,2020))
-INSERT INTO vehicle_models (make,model,year_from,year_to,engine_options)
 SELECT make,model,year_from,year_to,'["غير محدد"]' FROM v
 WHERE NOT EXISTS (SELECT 1 FROM vehicle_models x WHERE x.make=v.make AND x.model=v.model);
-
 INSERT INTO data_sources(name,publisher,url,license,notes)
 SELECT 'SAE J2012 / OBD-II عام','SAE International / OBD-II','','','أكواد P0xxx وU0xxx العامة المعيارية. الأسباب والفحوصات إرشادية ولا تغني عن الفحص الفني'
 WHERE NOT EXISTS (SELECT 1 FROM data_sources WHERE name='SAE J2012 / OBD-II عام');
-
+INSERT INTO dtc_codes (code,make,model,system,title,symptoms,causes,checks,severity,source_id)
 WITH v(code,system,title,symptoms,causes,checks,severity) AS (VALUES('P0100','نظام الهواء','دائرة حساس تدفق الهواء MAF','ضعف عزم، تقطيع، استهلاك بنزين زايد','حساس MAF متسخ أو تالف، تسريب هواء، وصلة كهرباء','نضّف الحساس بسبراي مخصوص، وافحص الوصلات وخراطيم الهواء','متوسط'),
 ('P0101','نظام الهواء','أداء حساس MAF خارج النطاق','تقطيع، تأخر استجابة، لمبة الموتور','فلتر هواء مسدود، حساس متسخ، تسريب هواء','غيّر فلتر الهواء وافحص التسريب ونضّف الحساس','متوسط'),
 ('P0102','نظام الهواء','إشارة حساس MAF ضعيفة','تقطيع، موتور بيطفي','حساس MAF تالف أو سلك مقطوع','افحص الأسلاك والحساس','متوسط'),
@@ -310,6 +306,5 @@ WITH v(code,system,title,symptoms,causes,checks,severity) AS (VALUES('P0100','ن
 ('P0730','ناقل الحركة','نسبة تروس غير صحيحة','انزلاق، رفسة، تأخير تعشيق','زيت فتيس قليل أو محروق، قوابض تالفة','افحص مستوى الزيت وحالته، وروح ورشة فتيس','عالي'),
 ('P0740','ناقل الحركة','عطل دائرة قفل الكونفرتر','رعشة في السرعات، استهلاك زايد','كونفرتر أو سولينويد','روح ورشة فتيس','عالي'),
 ('U0100','الاتصال','فقد الاتصال مع وحدة الموتور ECM','العربية مش بتشتغل أو بتطفي','سلك CAN، فيوز، ECU','افحص الفيوزات والأسلاك وجهد البطارية','عالي'))
-INSERT INTO dtc_codes (code,make,model,system,title,symptoms,causes,checks,severity,source_id)
 SELECT code,'','',system,title,symptoms,causes,checks,severity,(SELECT id FROM data_sources WHERE name='SAE J2012 / OBD-II عام') FROM v
 WHERE NOT EXISTS (SELECT 1 FROM dtc_codes x WHERE x.code=v.code AND x.make='' AND x.model='');
