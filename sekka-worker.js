@@ -133,23 +133,53 @@ function headers(extra = {}) {
   };
 }
 
+
+const ADMIN_HTML = String.raw\`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>إدارة سِكّة</title><style>body{font-family:system-ui;background:#f4f6f8;color:#17202a;margin:0;padding:18px}main{max-width:1100px;margin:auto}.card{background:white;border-radius:14px;padding:18px;margin:12px 0;box-shadow:0 3px 14px #0001}input,button,select{font:inherit;padding:10px;border:1px solid #ccd3da;border-radius:8px}button{background:#145b50;color:white;border:0;cursor:pointer}.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{flex:1;min-width:100px;background:#e8f2ef;padding:14px;border-radius:10px}table{width:100%;border-collapse:collapse;min-width:800px}th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:right;vertical-align:top} .scroll{overflow:auto}.muted{color:#667085}#app{display:none}.err{color:#b42318}</style><main><h1>لوحة تحكم سِكّة</h1><section class="card" id="login"><p>أدخل رمز الإدارة ADMIN_TOKEN</p><input id="token" type="password" placeholder="رمز الإدارة"><button id="go">دخول</button><p id="msg" class="err"></p></section><section id="app"><div class="stats"><div class="stat">كل الطلبات <b id="total">0</b></div><div class="stat">جديدة <b id="fresh">0</b></div><div class="stat">مكتملة <b id="done">0</b></div></div><div class="card"><button id="refresh">تحديث</button> <button id="out">خروج</button> <select id="filter"><option value="all">كل الحالات</option><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="in_progress">قيد التنفيذ</option><option value="done">مكتمل</option><option value="cancelled">ملغي</option></select><p id="status" class="muted"></p><div class="scroll"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>السيارة</th><th>الخدمة والمشكلة</th><th>المكان</th><th>الحالة</th></tr></thead><tbody id="rows"></tbody></table></div></div></section></main><script>let token=sessionStorage.getItem('sekka_admin_token')||'',items=[];const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));async function api(method='GET',body){let r=await fetch('/api/admin/requests',{method,headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});let d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'تعذر الاتصال');return d}function show(){ $('login').style.display='none';$('app').style.display='block';load()}async function load(){ $('status').textContent='جارٍ التحميل...';try{let d=await api();items=d.requests||[];$('total').textContent=d.stats.total;$('fresh').textContent=d.stats.new;$('done').textContent=d.stats.done;render();$('status').textContent='تم تحديث البيانات'}catch(e){$('status').textContent=e.message;if(/مصرح/.test(e.message))logout()}}function render(){let f=$('filter').value,labels={new:'جديد',contacted:'تم التواصل',in_progress:'قيد التنفيذ',done:'مكتمل',cancelled:'ملغي'};let rows=items.filter(x=>f==='all'||x.status===f);$('rows').innerHTML=rows.map(x=>'<tr><td>'+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</td><td><b>'+esc(x.name)+'</b><br><a href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a></td><td>'+esc(x.make)+' '+esc(x.model)+'<br>'+esc(x.year||'')+' '+esc(x.engine||'')+'</td><td>'+esc(x.service)+'<br>'+esc(x.problem||'—')+'</td><td>'+esc(x.location)+'</td><td><select data-id="'+esc(x.id)+'">'+Object.entries(labels).map(([v,l])=>'<option value="'+v+'" '+(x.status===v?'selected':'')+'>'+l+'</option>').join('')+'</select></td></tr>').join('')||'<tr><td colspan="6">لا توجد طلبات.</td></tr>';document.querySelectorAll('select[data-id]').forEach(el=>el.onchange=async()=>{try{await api('PATCH',{id:el.dataset.id,status:el.value});let x=items.find(i=>i.id===el.dataset.id);if(x)x.status=el.value;load()}catch(e){$('status').textContent=e.message}})}function logout(){token='';sessionStorage.removeItem('sekka_admin_token');$('app').style.display='none';$('login').style.display='block'}$('go').onclick=async()=>{token=$('token').value.trim();try{await api();sessionStorage.setItem('sekka_admin_token',token);$('msg').textContent='';show()}catch(e){$('msg').textContent='رمز الإدارة غير صحيح أو الخدمة غير جاهزة';token=''}};$('refresh').onclick=load;$('out').onclick=logout;$('filter').onchange=render;if(token)show();</script></html>\`;
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const path = url.pathname;
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": url.origin, "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type" } });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": url.origin, "access-control-allow-methods": "GET,POST,PATCH,OPTIONS", "access-control-allow-headers": "content-type,authorization" } });
+
+    if (path === "/admin" || path === "/admin/") { if (req.method !== "GET") return reply({ error: "Method not allowed" }, 405); return new Response(ADMIN_HTML, { headers: headers({ "cache-control": "no-store" }) }); }
 
     if (path === "/" || path === "/index.html") {
       if (req.method !== "GET") return reply({ error: "Method not allowed" }, 405);
       return new Response(HTML, { headers: headers({ "cache-control": "public, max-age=300" }) });
     }
 
-    if (!["GET", "POST"].includes(req.method)) return reply({ error: "Method not allowed" }, 405);
+    if (!["GET", "POST", "PATCH"].includes(req.method)) return reply({ error: "Method not allowed" }, 405);
     const origin = req.headers.get("origin");
     if (origin && origin !== url.origin) return reply({ error: "غير مسموح" }, 403);
     if (!env.DB) return reply({ error: "قاعدة البيانات غير مربوطة. اربط D1 باسم DB وشغّل schema.sql." }, 503);
 
     try {
+
+      if (path === "/api/admin/requests") {
+        const expected = clean(env.ADMIN_TOKEN, 300);
+        const supplied = clean(req.headers.get("authorization"), 400).replace(/^Bearer\s+/i, "");
+        if (!expected || !supplied || expected.length !== supplied.length) return reply({ error: "غير مصرح" }, 401);
+        const a = new TextEncoder().encode(expected), b = new TextEncoder().encode(supplied);
+        let diff = 0; for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+        if (diff !== 0) return reply({ error: "غير مصرح" }, 401);
+        if (req.method === "GET") {
+          const [rows, stats] = await Promise.all([
+            env.DB.prepare("SELECT id,name,phone,make,model,year,engine,service,location,problem,created_at,status FROM service_requests ORDER BY created_at DESC LIMIT 300").all(),
+            env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='new' THEN 1 ELSE 0 END) AS new, SUM(CASE WHEN status='done' THEN 1 ELSE 0 END) AS done FROM service_requests").first()
+          ]);
+          return reply({ requests: rows.results || [], stats: { total: stats?.total || 0, new: stats?.new || 0, done: stats?.done || 0 } });
+        }
+        if (req.method === "PATCH") {
+          const b = await req.json().catch(() => null), allowed = ["new","contacted","in_progress","done","cancelled"];
+          if (!b || !clean(b.id,80) || !allowed.includes(b.status)) return reply({error:"بيانات الحالة غير صحيحة"},400);
+          const result = await env.DB.prepare("UPDATE service_requests SET status = ? WHERE id = ?").bind(b.status,clean(b.id,80)).run();
+          if (!result.meta?.changes) return reply({error:"الطلب غير موجود"},404);
+          return reply({ok:true});
+        }
+        return reply({error:"Method not allowed"},405);
+      }
+
       if (path === "/api/health" && req.method === "GET") {
         await env.DB.prepare("SELECT 1").first();
         return reply({ ok: true, service: "sekka", database: "connected" });
