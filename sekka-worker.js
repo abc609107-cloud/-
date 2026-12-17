@@ -4,6 +4,7 @@
 
 const PER_VISITOR = 10;
 const PER_DAY = 200;
+const PER_REQUESTS = 5; // طلبات صيانة لكل زائر في اليوم
 const WA = "201067816535";
 
 const HTML = String.raw`<!doctype html>
@@ -41,11 +42,12 @@ footer{margin-top:36px;background:#142820;color:#dce9e2;padding:30px 0}.foot{dis
 [hidden]{display:none!important}
 @media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:34px}.hero-card{order:-1}.grid2,.grid3{grid-template-columns:1fr}.head{align-items:flex-start;flex-direction:column;gap:0;padding-top:8px}.head nav{width:100%}.section-title{align-items:flex-start;flex-direction:column}.vehicle-fields{grid-template-columns:1fr}.vehicle-fields .wide{grid-column:auto}.shell{width:min(100% - 24px,1120px)}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;transition:none!important}}
+.gtools{display:grid;gap:10px;margin-top:12px}.grow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfdfb}.grow span{min-width:0;overflow-wrap:anywhere}.grow button{background:none;border:0;color:var(--muted);cursor:pointer}.btnrow{display:flex;gap:8px;flex-wrap:wrap}details.result summary{cursor:pointer}
 </style>
 </head>
 <body>
 <header><div class="shell head"><a class="brand" href="#home"><span class="brandmark">↗</span> سِكّة</a>
-<nav aria-label="التنقل"><a href="#home" class="active">الرئيسية</a><a href="#catalog">بيانات السيارات</a><a href="#request">طلب صيانة</a><a href="#ai">الميكانيكي الذكي</a><a href="#services">الخدمات</a></nav></div></header>
+<nav aria-label="التنقل"><a href="#home" class="active">الرئيسية</a><a href="#catalog">بيانات السيارات</a><a href="#request">طلب صيانة</a><a href="#ai">الميكانيكي الذكي</a><a href="#garage">جراجي</a><a href="#emergency">طوارئ</a><a href="#guide">دليل الأعطال</a><a href="#tools">حاسبات</a><a href="#services">الخدمات</a></nav></div></header>
 <main class="shell">
 <div class="hero" id="home"><div><span class="eyebrow">● مساعدك في طريق الصيانة</span><h1>عربيتك محتاجة صيانة؟<br><span>خليك في السكة الصح.</span></h1><p class="lead">حدد بيانات سيارتك، اعرف معلوماتها الأساسية، وابعت طلبك بسهولة. سكة بتسهّل التواصل بينك وبين الورشة.</p><div class="hero-actions"><a class="btn" href="#request">اطلب صيانة الآن ←</a><a class="btn secondary" href="#catalog">ابحث عن سيارتك</a></div></div>
 <aside class="hero-card"><span class="pill" style="background:#ffffff20;color:white">سكة لصيانة السيارات</span><h2>كل اللي يخص عربيتك في مكان واحد</h2><p>كتالوج سيارات قابل للتحديث، طلبات صيانة، ومساعد أولي لفهم الأعطال.</p><div class="statgrid"><div class="stat"><b>24/7</b><small>تصفح الخدمات</small></div><div class="stat"><b>بسهولة</b><small>اختيار بيانات السيارة</small></div></div></aside></div>
@@ -64,7 +66,7 @@ footer{margin-top:36px;background:#142820;color:#dce9e2;padding:30px 0}.foot{dis
 <label>الاسم<input name="name" required maxlength="100" autocomplete="name"></label><label>رقم الموبايل<input name="phone" type="tel" required inputmode="tel" placeholder="01xxxxxxxxx"></label>
 <label>الماركة<select name="make" id="rMake" required><option value="">اختر الماركة</option></select></label><label>الموديل<input name="model" id="rModel" required placeholder="اختر من الكتالوج أو اكتب الموديل"></label>
 <label>سنة الصنع<input name="year" id="rYear" type="number" min="1950" max="2035" placeholder="مثال: 2020"></label><label>المحرك<input name="engine" id="rEngine" placeholder="مثال: 2.0 أو غير محدد"></label>
-<label>الخدمة المطلوبة<select name="service"><option>ميكانيكا</option><option>كهرباء</option><option>تكييف</option><option>عفشة وكاوتش</option><option>سمكرة ودهان</option><option>زيت وصيانة دورية</option><option>ونش أو عطل على الطريق</option></select></label><label>المنطقة / العنوان<input name="location" required placeholder="المدينة والشارع"></label>
+<label>الخدمة المطلوبة<select name="service"><option>ميكانيكا</option><option>كهرباء</option><option>تكييف</option><option>عفشة وكاوتش</option><option>سمكرة ودهان</option><option>زيت وصيانة دورية</option><option>ونش أو عطل على الطريق</option><option>طلب قطعة غيار</option><option>بيع أو شراء عربية</option></select></label><label>المنطقة / العنوان<input name="location" required placeholder="المدينة والشارع"></label>
 <label class="wide">وصف المشكلة<textarea name="problem" rows="3" maxlength="1500" placeholder="اشرح الأعراض ومتى تظهر..."></textarea></label></div><div class="form-actions"><button class="btn" type="submit">احفظ وجهّز الطلب</button><span id="requestStatus" class="status" role="status"></span></div></form><div id="requestResult" class="results" hidden></div></div></section>
 
 <section id="ai"><div class="section-title"><div><span class="eyebrow">مساعد ذكي</span><h2>اسأل الميكانيكي</h2></div><p>إرشاد مبدئي وليس بديلاً عن الفحص الفني.</p></div><div class="card"><form id="aiForm"><label>بيانات السيارة<input id="aiCar" placeholder="مثال: Hyundai Tucson 2020 2.0"></label><label>صف المشكلة<textarea id="aiQuestion" rows="4" required maxlength="800" placeholder="مثال: لمبة المحرك بتنور والعربية بتنتش..."></textarea></label><div class="form-actions"><button class="btn" id="aiButton" type="submit">اسأل الآن</button><span id="aiStatus" class="status" role="status"></span></div></form><div id="aiAnswer" class="result" style="margin-top:14px" hidden aria-live="polite"></div><p class="hint">لو هناك مشكلة في الفرامل أو التوجيه أو دخان أو رائحة وقود، أوقف السيارة في مكان آمن ولا تواصل القيادة.</p></div></section>
@@ -72,6 +74,23 @@ footer{margin-top:36px;background:#142820;color:#dce9e2;padding:30px 0}.foot{dis
 <section id="services"><div class="section-title"><div><span class="eyebrow">خدمات سكة</span><h2>نساعدك في إيه؟</h2></div></div><div class="grid3">
 <div class="service">🔧<b>ميكانيكا وكهرباء</b><p>طلبات فحص وإصلاح الأعطال.</p></div><div class="service">❄️<b>تكييف وعفشة</b><p>صيانة التكييف والتعليق والإطارات.</p></div><div class="service">🚨<b>مساعدة على الطريق</b><p>طلب ونش أو خدمة طوارئ.</p></div></div>
 <div class="notice" style="margin-top:16px">في حالة وجود إصابة أو حادث طارئ في مصر، اتصل بالإسعاف 123 أو الشرطة 122 حسب الحالة.</div></section>
+
+<section id="garage"><div class="section-title"><div><span class="eyebrow">جراجي</span><h2>تذكيرات ومصاريف العربية</h2></div><p>البيانات محفوظة على جهازك فقط، ولو مسحت بيانات المتصفح هتتمسح.</p></div><div class="grid2">
+<div class="card"><h3 style="margin-top:0">التذكيرات</h3><form class="glog" data-k="rem"><label>إيه؟<input required maxlength="80" placeholder="تجديد الرخصة"></label><label>إمتى؟<input type="date" required></label><button class="btn" type="submit">ضيف تذكير</button></form><div class="gtools" id="g-rem"></div><p class="hint">التذكير بيظهر لما تفتح الموقع، ومفيش إشعارات.</p></div>
+<div class="card"><h3 style="margin-top:0">الصيانة والمصاريف</h3><form class="glog" data-k="exp"><label>إيه؟<input required maxlength="80" placeholder="تغيير زيت"></label><label>التكلفة بالجنيه<input type="number" min="0" required></label><button class="btn" type="submit">ضيف مصروف</button></form><div class="gtools" id="g-exp"></div><p id="g-total"></p></div></div></section>
+
+<section id="emergency"><div class="section-title"><div><span class="eyebrow">طوارئ</span><h2>أرقام وخدمات قريبة منك</h2></div></div><div class="grid2">
+<div class="card"><h3 style="margin-top:0">أرقام الطوارئ</h3><p>الإسعاف <b>123</b> · الشرطة <b>122</b> · المطافي <b>180</b></p><h3>لو عملت حادثة</h3><ol><li>أمّن المكان بالمثلث واخرج بعيد عن الطريق.</li><li>اتصل بـ123 لو فيه إصابة، و122 للشرطة.</li><li>صوّر العربيتين والأرقام وكلم شركة التأمين.</li></ol></div>
+<div class="card"><h3 style="margin-top:0">قريب منك على خرائط جوجل</h3><div class="btnrow"><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/ونش+انقاذ+سيارات">ونش</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/كاوتش">كاوتشجي</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/محطة+بنزين">بنزين</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/محطة+غاز+طبيعي+للسيارات">غاز طبيعي</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/محطة+شحن+سيارات+كهرباء">شحن كهربا</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/مغسلة+سيارات">مغسلة</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/ميكانيكي">ميكانيكي</a></div></div></div></section>
+
+<section id="guide"><div class="section-title"><div><span class="eyebrow">دليل</span><h2>دليل الأعطال ونصايح المستعمل</h2></div><p>إرشاد عام ولا يغني عن كشف فني.</p></div><div class="grid2">
+<div class="card"><h3 style="margin-top:0">لمبات الطبلون والأعطال</h3><div class="results"><details class="result"><summary><b>لمبة الزيت حمرا</b></summary><p style="margin:6px 0 0">اقف واطفي الموتور فوراً. شوف مستوى الزيت ومتكملش سواقة.</p></details><details class="result"><summary><b>الحرارة عالية</b></summary><p style="margin:6px 0 0">اقف واطفي. متفتحش غطا الردياتير وهو سخن.</p></details><details class="result"><summary><b>لمبة البطارية</b></summary><p style="margin:6px 0 0">غالباً الدينامو أو السير. قلل الكهربا وروح لكهربائي.</p></details><details class="result"><summary><b>لمبة الموتور صفرا</b></summary><p style="margin:6px 0 0">لو ثابتة اعمل كشف كمبيوتر قريب. لو بتومض اقف.</p></details><details class="result"><summary><b>صفير مع الفرامل</b></summary><p style="margin:6px 0 0">غالباً التيل خلص. اكشف عليه قبل ما يبوظ الطنابير.</p></details><details class="result"><summary><b>الدواسة بتنزل للآخر</b></summary><p style="margin:6px 0 0">متسوقش العربية. اطلب ونش.</p></details><details class="result"><summary><b>الدريكسيون بيتهز</b></summary><p style="margin:6px 0 0">ترصيص، زوايا، أو عفشة.</p></details><details class="result"><summary><b>ريحة بنزين</b></summary><p style="margin:6px 0 0">اطفي، ابعد عن العربية، ومتولعش حاجة. اطلب مساعدة.</p></details></div></div>
+<div class="card"><h3 style="margin-top:0">قبل ما تشتري مستعمل</h3><div class="results"><details class="result"><summary><b>الورق</b></summary><p style="margin:6px 0 0">طابق رقم الشاسيه والموتور بالرخصة، واتأكد من البائع والمخالفات وحظر البيع في المرور.</p></details><details class="result"><summary><b>الفحص</b></summary><p style="margin:6px 0 0">اكشف عليها في مركز تختاره انت: كمبيوتر، شاسيه، دهان، موتور وفتيس.</p></details><details class="result"><summary><b>التجربة</b></summary><p style="margin:6px 0 0">شغلها وهي باردة، وسوقها في زحمة وعلى طريق سريع.</p></details><details class="result"><summary><b>الدفع</b></summary><p style="margin:6px 0 0">متدفعش عربون قبل ما تشوف العربية وورقها، وكمل الفلوس مع نقل الملكية أو التوكيل الرسمي.</p></details></div><p class="hint">لطلب قطعة غيار أو بيع أو شراء عربية، اختار الخدمة المناسبة من نموذج طلب الصيانة.</p></div></div></section>
+
+<section id="tools"><div class="section-title"><div><span class="eyebrow">حاسبات</span><h2>احسب قبل ما تتحرك</h2></div></div><div class="grid2">
+<div class="card"><h3 style="margin-top:0">تكلفة المشوار</h3><form onsubmit="return false"><label>المسافة (كم)<input id="g-km" type="number" min="0" value="220"></label><label>الاستهلاك (لتر لكل 100 كم)<input id="g-l100" type="number" min="0" value="8"></label><label>سعر اللتر (اكتب سعر النهارده)<input id="g-pr" type="number" min="0" step="0.01" value="24"></label></form><p id="g-trip"></p></div>
+<div class="card"><h3 style="margin-top:0">قسط العربية</h3><form onsubmit="return false"><label>المبلغ المقسّط<input id="g-am" type="number" min="0" value="500000"></label><label>الفايدة السنوية % (ثابتة)<input id="g-ir" type="number" min="0" value="15"></label><label>عدد السنين<input id="g-yr" type="number" min="1" value="5"></label></form><p id="g-inst"></p><p class="hint">حساب تقريبي من غير مصاريف إدارية أو تأمين. أرقام المثال مش أسعار حقيقية.</p></div></div></section>
+
 </main>
 <footer><div class="shell foot"><div><b style="font:800 22px Cairo">سِكّة</b><p>منصة لتسهيل الوصول إلى خدمات صيانة السيارات.</p></div><div><b>تواصل معنا</b><p>واتساب: 01067816535</p><p>سكة وسيط للتواصل، ولا تضمن تشخيصاً أو سعراً قبل الفحص.</p></div></div></footer>
 <a class="fab" href="https://wa.me/201067816535" target="_blank" rel="noopener">واتساب</a>
@@ -93,6 +112,12 @@ $("requestForm").addEventListener("submit",async e=>{e.preventDefault();const f=
 $("aiForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("aiButton");b.disabled=true;$("aiAnswer").hidden=false;$("aiAnswer").textContent="جارٍ تحليل الأعراض...";setStatus("aiStatus","");try{const d=await json("/api/ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({car:$("aiCar").value,q:$("aiQuestion").value})});$("aiAnswer").textContent=d.text||"لم يصل رد.";setStatus("aiStatus","تم الرد","ok");}catch(err){$("aiAnswer").textContent=err.message;setStatus("aiStatus","تعذر إكمال الطلب","error");}finally{b.disabled=false;}});
 document.querySelectorAll("nav a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll("nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
 loadMakes();
+const gnum=x=>Math.round(x).toLocaleString("ar-EG");let gdb={rem:[],exp:[]};try{gdb=Object.assign(gdb,JSON.parse(localStorage.getItem("sekka-garage")||"{}"))}catch(e){}
+function gdraw(){["rem","exp"].forEach(k=>{$("g-"+k).replaceChildren(...gdb[k].map((r,i)=>{const d=document.createElement("div");d.className="grow";const t=document.createElement("span");let x=r[0]+" · ";if(k==="rem"){const n=Math.round((new Date(r[1]+"T00:00")-new Date().setHours(0,0,0,0))/864e5);x+=n<0?"فات ميعاده":n===0?"النهارده":"باقي "+gnum(n)+" يوم"}else x+=gnum(r[1])+" جنيه";t.textContent=x;const b=document.createElement("button");b.textContent="امسح";b.onclick=()=>{gdb[k].splice(i,1);gsave()};d.append(t,b);return d}))});$("g-total").textContent="الإجمالي: "+gnum(gdb.exp.reduce((a,r)=>a+(+r[1]||0),0))+" جنيه"}
+function gsave(){try{localStorage.setItem("sekka-garage",JSON.stringify(gdb))}catch(e){}gdraw()}
+document.querySelectorAll("form.glog").forEach(f=>f.addEventListener("submit",e=>{e.preventDefault();const i=f.querySelectorAll("input");gdb[f.dataset.k].push([i[0].value.trim(),i[1].value]);f.reset();gsave()}));gdraw();
+function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزين تقريباً: "+gnum(v("g-km")*v("g-l100")/100*v("g-pr"))+" جنيه";const y=v("g-yr")||1;$("g-inst").textContent="القسط تقريباً: "+gnum(v("g-am")*(1+v("g-ir")/100*y)/(y*12))+" جنيه في الشهر"}
+["g-km","g-l100","g-pr","g-am","g-ir","g-yr"].forEach(i=>$(i).addEventListener("input",gcalc));gcalc();
 </script>
 </body></html>`;
 
@@ -241,9 +266,9 @@ export default {
         const engine = clean(url.searchParams.get("engine"),100);
         if (!make || !model || !Number.isInteger(year) || year < 1950 || year > 2035) return reply({error:"حدد الماركة والموديل والسنة بشكل صحيح."},400);
         const [specs, maintenance, dtcs, components] = await Promise.all([
-          env.DB.prepare("SELECT s.system AS label,s.specification AS value,s.notes AS details,d.name AS source_name FROM vehicle_specs s LEFT JOIN data_sources d ON d.id=s.source_id WHERE s.make=? AND s.model=? AND s.year=? AND (COALESCE(s.engine,'')='' OR s.engine=? OR ?='غير محدد') ORDER BY s.system LIMIT 150").bind(make,model,year,engine,engine).all(),
+          env.DB.prepare("SELECT s.system||' - '||s.spec_key AS label,s.spec_value AS value,s.unit AS unit,s.notes AS details,d.name AS source_name FROM vehicle_specs s LEFT JOIN data_sources d ON d.id=s.source_id WHERE s.make=? AND s.model=? AND s.year=? AND (COALESCE(s.engine,'')='' OR s.engine=? OR ?='غير محدد') ORDER BY s.system LIMIT 150").bind(make,model,year,engine,engine).all(),
           env.DB.prepare("SELECT m.system,m.operation,m.details,m.interval_km,m.interval_months,d.name AS source_name FROM maintenance_items m LEFT JOIN data_sources d ON d.id=m.source_id WHERE m.make=? AND m.model=? AND ? BETWEEN m.year_from AND m.year_to AND (m.engine='' OR m.engine=? OR ?='غير محدد') ORDER BY m.system,m.interval_km LIMIT 150").bind(make,model,year,engine,engine).all(),
-          env.DB.prepare("SELECT c.code,c.system,c.title,c.symptoms AS details,c.severity,d.name AS source_name FROM dtc_codes c LEFT JOIN data_sources d ON d.id=c.source_id WHERE (c.make='' OR c.make=?) AND (c.model='' OR c.model=?) ORDER BY c.code LIMIT 200").bind(make,model).all(),
+          env.DB.prepare("SELECT c.code,c.system,c.title,c.symptoms||CASE WHEN c.causes<>'' THEN ' — أسباب محتملة: '||c.causes ELSE '' END||CASE WHEN c.checks<>'' THEN ' — افحص: '||c.checks ELSE '' END AS details,c.severity,d.name AS source_name FROM dtc_codes c LEFT JOIN data_sources d ON d.id=c.source_id WHERE (c.make='' OR c.make=?) AND (c.model='' OR c.model=?) ORDER BY c.code LIMIT 200").bind(make,model).all(),
           env.DB.prepare("SELECT v.system,v.component,v.description,v.location,d.name AS source_name FROM vehicle_components v LEFT JOIN data_sources d ON d.id=v.source_id WHERE v.make=? AND v.model=? AND ? BETWEEN v.year_from AND v.year_to ORDER BY v.system,v.component LIMIT 150").bind(make,model,year).all()
         ]);
         return reply({vehicle:{make,model,year,engine,market:"مصر"},specs:specs.results||[],maintenance:maintenance.results||[],dtcs:dtcs.results||[],components:components.results||[]});
@@ -254,11 +279,14 @@ export default {
         if (!b || !clean(b.name, 100) || !validEgyptPhone(b.phone) || !clean(b.make, 80) || !clean(b.model, 100) || !clean(b.location, 180)) {
           return reply({ error: "راجع الاسم ورقم الموبايل وبيانات السيارة والمكان." }, 400);
         }
+        if (!(await takeLimit(env.DB, "req:" + await visitorKey(req), PER_REQUESTS))) {
+          return reply({ error: "وصلت للحد المسموح من الطلبات اليوم. كلمنا على واتساب." }, 429);
+        }
         const id = crypto.randomUUID();
         await env.DB.prepare(
           `INSERT INTO service_requests (id, name, phone, make, model, year, engine, service, location, problem, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        ).bind(id, clean(b.name,100), clean(b.phone,20), clean(b.make,80), clean(b.model,100),
+        ).bind(id, clean(b.name,100), clean(b.phone,30).replace(/[^\d+]/g,"").replace(/^(\+?20|0020)/,"0"), clean(b.make,80), clean(b.model,100),
           Number.isInteger(Number(b.year)) && Number(b.year) > 1949 && Number(b.year) < 2036 ? Number(b.year) : null,
           clean(b.engine,80), clean(b.service,80), clean(b.location,180), clean(b.problem,1500), new Date().toISOString()).run();
         return reply({ ok: true, id });
@@ -275,10 +303,10 @@ export default {
           takeLimit(env.DB, "all", PER_DAY)
         ]);
         if (!personal || !global) return reply({ error: "وصلت للحد المسموح من الأسئلة اليوم. حاول غداً أو تواصل معنا عبر واتساب." }, 429);
-        const model = clean(env.GEMINI_MODEL || "gemini-3.8-flash", 80);
+        let model = clean(env.GEMINI_MODEL || "gemini-3.8-flash", 80);
         let upstream;
         try {
-          upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+          const call = m => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(m) + ":generateContent", {
           method: "POST",
           signal: AbortSignal.timeout(25000),
           headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
@@ -288,6 +316,8 @@ export default {
             generationConfig: { temperature: 0.3, maxOutputTokens: 700 }
           })
           });
+          upstream = await call(model);
+          if (upstream.status === 404 && !env.GEMINI_MODEL) { model = "gemini-3.6-flash"; upstream = await call(model); }
         } catch (err) {
           console.log("Gemini connection error", String(err));
           if (err?.name === "TimeoutError" || err?.name === "AbortError") {
