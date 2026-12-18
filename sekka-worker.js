@@ -2,8 +2,8 @@
 // الإعداد: اربط D1 باسم DB، ثم أضف مفاتيح الذكاء الاصطناعي كـ Secrets (انظر README-DEPLOY.txt).
 // لا تضع مفاتيح API داخل هذا الملف أو داخل واجهة المتصفح.
 
-const PER_VISITOR = 20;
-const PER_DAY = 20;
+const PER_VISITOR = 5; // أسئلة/عمليات ذكاء اصطناعي لكل زائر في اليوم
+const PER_DAY = 30; // إجمالي عمليات الذكاء الاصطناعي في اليوم (يحمي حصة Tavily المجانية)
 const PER_REQUESTS = 5; // طلبات صيانة لكل زائر في اليوم
 const WA = "201067816535";
 
@@ -92,11 +92,13 @@ footer{margin-top:36px;background:#142820;color:#dce9e2;padding:30px 0}.foot{dis
 <div class="card"><h3 style="margin-top:0">قسط العربية</h3><form onsubmit="return false"><label>المبلغ المقسّط<input id="g-am" type="number" min="0" value="500000"></label><label>الفايدة السنوية % (ثابتة)<input id="g-ir" type="number" min="0" value="15"></label><label>عدد السنين<input id="g-yr" type="number" min="1" value="5"></label></form><p id="g-inst"></p><p class="hint">حساب تقريبي من غير مصاريف إدارية أو تأمين. أرقام المثال مش أسعار حقيقية.</p></div></div></section>
 
 </main>
-<footer><div class="shell foot"><div><b style="font:800 22px Cairo">سِكّة</b><p>منصة لتسهيل الوصول إلى خدمات صيانة السيارات.</p></div><div><b>تواصل معنا</b><p>واتساب: 01067816535</p><p>سكة وسيط للتواصل، ولا تضمن تشخيصاً أو سعراً قبل الفحص.</p></div></div></footer>
+<footer><div class="shell foot"><div><b style="font:800 22px Cairo">سِكّة</b><p>منصة لتسهيل الوصول إلى خدمات صيانة السيارات.</p></div><div><b>تواصل معنا</b><p>واتساب: 01067816535</p><p>سكة وسيط للتواصل، ولا تضمن تشخيصاً أو سعراً قبل الفحص.</p><p><a href="/privacy">سياسة الخصوصية وشروط الاستخدام</a></p></div></div></footer>
 <a class="fab" href="https://wa.me/201067816535" target="_blank" rel="noopener">واتساب</a>
 
 <script>
 const $ = id => document.getElementById(id);
+let TSKEY="";fetch("/api/config").then(r=>r.json()).then(c=>{if(c.turnstile){TSKEY=c.turnstile;const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.async=true;document.head.append(s)}}).catch(()=>{});
+const getTs=()=>new Promise((res,rej)=>{if(!TSKEY)return res("");if(!window.turnstile)return rej(new Error("جارٍ تحميل التحقق الأمني، حاول بعد ثوانٍ."));const h=document.createElement("div");h.style.cssText="position:fixed;bottom:16px;left:16px;z-index:99";document.body.append(h);let id;const fin=(f,v)=>{try{window.turnstile.remove(id)}catch(e){}h.remove();f(v)};id=window.turnstile.render(h,{sitekey:TSKEY,appearance:"interaction-only",callback:t=>fin(res,t),"error-callback":()=>fin(rej,new Error("فشل التحقق الأمني، أعد تحميل الصفحة.")),"timeout-callback":()=>fin(rej,new Error("انتهت مهلة التحقق، حاول تاني."))})});
 const json = async (url, options={}) => { const r=await fetch(url,options); const j=await r.json().catch(()=>({error:"استجابة غير مفهومة"})); if(!r.ok) throw new Error(j.error||"حدث خطأ"); return j; };
 const setStatus=(id,msg,kind="")=>{const el=$(id);el.textContent=msg;el.className="status "+kind;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -107,10 +109,10 @@ $("make").addEventListener("change",async()=>{options($("model"),[],"جارٍ ا
 $("model").addEventListener("change",async()=>{options($("year"),[],"جارٍ التحميل...");options($("engine"),[],"اختر السنة أولاً");try{const d=await json("/api/catalog?make="+encodeURIComponent($("make").value)+"&model="+encodeURIComponent($("model").value));catalogCache.years=d.years||[];options($("year"),catalogCache.years.map(y=>({name:String(y)})),"اختر السنة");}catch(e){setStatus("catalogStatus",e.message,"error");}});
 $("year").addEventListener("change",async()=>{options($("engine"),[],"جارٍ التحميل...");try{const d=await json("/api/catalog?make="+encodeURIComponent($("make").value)+"&model="+encodeURIComponent($("model").value)+"&year="+encodeURIComponent($("year").value));catalogCache.engines=d.engines||[];options($("engine"),catalogCache.engines.map(x=>({name:x})), "اختر المحرك / الفئة");}catch(e){setStatus("catalogStatus",e.message,"error");}});
 $("catalogForm").addEventListener("submit",async e=>{e.preventDefault();const v={make:$("make").value,model:$("model").value,year:$("year").value,engine:$("engine").value||"غير محدد"};window.lastVehicle=v;const html='<div class="result"><b>'+esc(v.make+" "+v.model)+" — "+esc(v.year)+'</b><br>المحرك / الفئة: '+esc(v.engine)+'</div>';$("vehicleResult").innerHTML=html;$("vehicleDetails").innerHTML='<div class="result">جارٍ تحميل المواصفات والصيانة والأعطال...</div>';$("rMake").value=v.make;$("rModel").value=v.model;$("rYear").value=v.year;$("rEngine").value=v.engine;setStatus("catalogStatus","جارٍ تحميل ملف السيارة...");try{const q=new URLSearchParams(v);const d=await json("/api/vehicle-info?"+q.toString());const groups=[["المواصفات الفنية",d.specs||[]],["جدول الصيانة",d.maintenance||[]],["أكواد الأعطال",d.dtcs||[]],["مكونات وأنظمة السيارة",d.components||[]]];let out="";for(const [title,rows] of groups){out+='<div class="result"><h3>'+title+'</h3>';if(!rows.length){out+='<p class="hint">لا توجد بيانات موثقة مسجلة لهذه السيارة حتى الآن.</p>'+(title==="المواصفات الفنية"||title==="جدول الصيانة"?'<button type="button" class="btn secondary webBtn" data-kind="'+(title==="جدول الصيانة"?"maintenance":"specs")+'">ابحث عن '+(title==="جدول الصيانة"?"جدول الصيانة":"المواصفات")+' من الويب بالذكاء الاصطناعي</button><div class="webOut"></div>':"");}else{out+='<div class="results">'+rows.map(x=>'<div class="result"><b>'+esc(x.label||x.system||x.code||x.component||"بيان")+'</b><br>'+esc(x.value||x.operation||x.title||x.description||"")+(x.unit?' '+esc(x.unit):"")+(x.details?'<p>'+esc(x.details)+'</p>':"")+(x.source_name?'<small>المصدر: '+esc(x.source_name)+'</small>':"")+'</div>').join("")+'</div>';}out+='</div>';} $("vehicleDetails").innerHTML=out;setStatus("catalogStatus","تم تحميل ملف السيارة","ok");}catch(err){$("vehicleDetails").innerHTML='<div class="result">تم اختيار السيارة، لكن تعذر تحميل التفاصيل. تأكد من تشغيل ملف توسعة قاعدة البيانات ونشر تحديث الموقع.</div>';setStatus("catalogStatus",err.message,"error");}});
-$("vehicleDetails").addEventListener("click",async e=>{const btn=e.target.closest(".webBtn");if(!btn||!window.lastVehicle)return;btn.disabled=true;const out=btn.nextElementSibling;out.textContent="جارٍ البحث في الويب، ممكن ياخد نصف دقيقة...";try{const d=await json("/api/specs-search",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({kind:btn.dataset.kind},window.lastVehicle))});out.replaceChildren();const n=document.createElement("p");n.className="hint";n.textContent="نتيجة بحث ذكي من الويب وليست من قاعدة سكة. راجعها مع كتالوج الوكيل قبل أي قرار.";out.append(n);d.items.forEach(x=>{const r=document.createElement("div");r.className="result";const t=document.createElement("b");t.textContent=x.label;r.append(t,document.createElement("br"),x.value);out.append(r)});const w=document.createElement("div");w.append("المصادر: ");d.sources.forEach(x=>{if(!/^https:\/\//.test(x.url))return;const l=document.createElement("a");l.href=x.url;l.target="_blank";l.rel="noopener";l.textContent=x.title;l.style.marginInlineEnd="12px";w.append(l)});out.append(w)}catch(err){out.textContent=err.message;btn.disabled=false}});
+$("vehicleDetails").addEventListener("click",async e=>{const btn=e.target.closest(".webBtn");if(!btn||!window.lastVehicle)return;btn.disabled=true;const out=btn.nextElementSibling;out.textContent="جارٍ البحث في الويب، ممكن ياخد نصف دقيقة...";try{const d=await json("/api/specs-search",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({kind:btn.dataset.kind,ts:await getTs()},window.lastVehicle))});out.replaceChildren();const n=document.createElement("p");n.className="hint";n.textContent="نتيجة بحث ذكي من الويب وليست من قاعدة سكة. راجعها مع كتالوج الوكيل قبل أي قرار.";out.append(n);d.items.forEach(x=>{const r=document.createElement("div");r.className="result";const t=document.createElement("b");t.textContent=x.label;r.append(t,document.createElement("br"),x.value);out.append(r)});const w=document.createElement("div");w.append("المصادر: ");d.sources.forEach(x=>{if(!/^https:\/\//.test(x.url))return;const l=document.createElement("a");l.href=x.url;l.target="_blank";l.rel="noopener";l.textContent=x.title;l.style.marginInlineEnd="12px";w.append(l)});out.append(w)}catch(err){out.textContent=err.message;btn.disabled=false}});
 $("catalogSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const q=e.target.value.trim();if(q)setStatus("catalogStatus","استخدم قوائم الماركة والموديل لتحديد نتيجة دقيقة.","");}});
-$("requestForm").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget;const data=Object.fromEntries(new FormData(f));const phone=data.phone.replace(/[^\d+]/g,"").replace(/^(\+?20|0020)/,"0");if(!/^01[0125]\d{8}$/.test(phone)){setStatus("requestStatus","اكتب رقم موبايل مصري صحيح من 11 رقم.","error");return;}data.phone=phone;const b=f.querySelector("button");b.disabled=true;setStatus("requestStatus","جارٍ حفظ الطلب...");try{const d=await json("/api/requests",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)});const msg="طلب صيانة جديد — سكة\nرقم الطلب: "+d.id+"\n"+Object.entries(data).map(([k,v])=>k+": "+v).join("\n");$("requestResult").hidden=false;$("requestResult").innerHTML='<div class="result"><b>تم حفظ طلبك بنجاح.</b><p>رقم الطلب: '+esc(d.id)+'</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/201067816535?text='+encodeURIComponent(msg)+'">إرسال التفاصيل عبر واتساب</a></div>';setStatus("requestStatus","تم الحفظ في قاعدة البيانات","ok");}catch(err){setStatus("requestStatus",err.message,"error");}finally{b.disabled=false;}});
-$("aiForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("aiButton");b.disabled=true;$("aiAnswer").hidden=false;$("aiAnswer").textContent="جارٍ تحليل الأعراض...";setStatus("aiStatus","");try{const d=await json("/api/ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({car:$("aiCar").value,q:$("aiQuestion").value})});const A=$("aiAnswer");A.textContent=d.text||"لم يصل رد.";if(d.sources&&d.sources.length){const w=document.createElement("div");w.style.marginTop="12px";w.append(d.searched?"مصادر من الويب: ":"المصادر: ");d.sources.forEach(x=>{if(!/^https:\/\//.test(x.url))return;const l=document.createElement("a");l.href=x.url;l.target="_blank";l.rel="noopener";l.textContent=x.title;l.style.marginInlineEnd="12px";w.append(l)});A.append(w)}setStatus("aiStatus","تم الرد","ok");}catch(err){$("aiAnswer").textContent=err.message;setStatus("aiStatus","تعذر إكمال الطلب","error");}finally{b.disabled=false;}});
+$("requestForm").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget;const data=Object.fromEntries(new FormData(f));const phone=data.phone.replace(/[^\d+]/g,"").replace(/^(\+?20|0020)/,"0");if(!/^01[0125]\d{8}$/.test(phone)){setStatus("requestStatus","اكتب رقم موبايل مصري صحيح من 11 رقم.","error");return;}data.phone=phone;const b=f.querySelector("button");b.disabled=true;setStatus("requestStatus","جارٍ حفظ الطلب...");try{const d=await json("/api/requests",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({},data,{ts:await getTs()}))});const msg="طلب صيانة جديد — سكة\nرقم الطلب: "+d.id+"\n"+Object.entries(data).map(([k,v])=>k+": "+v).join("\n");$("requestResult").hidden=false;$("requestResult").innerHTML='<div class="result"><b>تم حفظ طلبك بنجاح.</b><p>رقم الطلب: '+esc(d.id)+'</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/201067816535?text='+encodeURIComponent(msg)+'">إرسال التفاصيل عبر واتساب</a></div>';setStatus("requestStatus","تم الحفظ في قاعدة البيانات","ok");}catch(err){setStatus("requestStatus",err.message,"error");}finally{b.disabled=false;}});
+$("aiForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("aiButton");b.disabled=true;$("aiAnswer").hidden=false;$("aiAnswer").textContent="جارٍ تحليل الأعراض...";setStatus("aiStatus","");try{const d=await json("/api/ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({car:$("aiCar").value,q:$("aiQuestion").value,ts:await getTs()})});const A=$("aiAnswer");A.textContent=d.text||"لم يصل رد.";if(d.sources&&d.sources.length){const w=document.createElement("div");w.style.marginTop="12px";w.append(d.searched?"مصادر من الويب: ":"المصادر: ");d.sources.forEach(x=>{if(!/^https:\/\//.test(x.url))return;const l=document.createElement("a");l.href=x.url;l.target="_blank";l.rel="noopener";l.textContent=x.title;l.style.marginInlineEnd="12px";w.append(l)});A.append(w)}setStatus("aiStatus","تم الرد","ok");}catch(err){$("aiAnswer").textContent=err.message;setStatus("aiStatus","تعذر إكمال الطلب","error");}finally{b.disabled=false;}});
 document.querySelectorAll("nav a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll("nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
 loadMakes();
 const gnum=x=>Math.round(x).toLocaleString("ar-EG");let gdb={rem:[],exp:[]};try{gdb=Object.assign(gdb,JSON.parse(localStorage.getItem("sekka-garage")||"{}"))}catch(e){}
@@ -132,6 +134,21 @@ function validEgyptPhone(value) {
   const v = clean(value, 30).replace(/[^\d+]/g, "").replace(/^(\+?20|0020)/, "0");
   return /^01[0125]\d{8}$/.test(v);
 }
+async function turnstileOk(env, req, token) {
+  if (!env.TURNSTILE_SECRET || !env.TURNSTILE_SITEKEY) return true;
+  if (!token || typeof token !== "string" || token.length > 2048) return false;
+  try {
+    const fd = new FormData();
+    fd.append("secret", env.TURNSTILE_SECRET);
+    fd.append("response", token);
+    const ip = req.headers.get("cf-connecting-ip");
+    if (ip) fd.append("remoteip", ip);
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: fd });
+    const d = await r.json();
+    return d.success === true;
+  } catch (e) { console.log("turnstile", String(e)); return false; }
+}
+const TS_FAIL = { error: "فشل التحقق الأمني. أعد تحميل الصفحة وحاول تاني." };
 async function visitorKey(req) {
   const raw = req.headers.get("cf-connecting-ip") || "unknown";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
@@ -154,11 +171,43 @@ function headers(extra = {}) {
     "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin",
     "permissions-policy": "camera=(), microphone=(), geolocation=()",
-    "content-security-policy": "default-src 'self' https: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://generativelanguage.googleapis.com; img-src 'self' data: https:; base-uri 'self'; form-action 'self' https://wa.me",
+    "content-security-policy": "default-src 'self' https: data:; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://generativelanguage.googleapis.com; img-src 'self' data: https:; base-uri 'self'; form-action 'self' https://wa.me",
     ...extra
   };
 }
 
+
+const PRIVACY_HTML = String.raw`<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سياسة الخصوصية وشروط الاستخدام — سكة</title>
+<style>body{font:16px/1.9 system-ui,"Segoe UI",Tahoma,sans-serif;margin:0;background:#f6f7f9;color:#1b2430}main{max-width:760px;margin:0 auto;padding:24px 16px 56px}h1{font-size:26px}h2{font-size:19px;margin-top:28px}a{color:#0b5fd1}li{margin:4px 0}@media(prefers-color-scheme:dark){body{background:#12171d;color:#e6eaf0}a{color:#7db4ff}}</style></head>
+<body><main>
+<p><a href="/">← الرجوع لسكة</a></p>
+<h1>سياسة الخصوصية وشروط الاستخدام</h1>
+<p>آخر تحديث: ديسمبر 2026. الصفحة دي بتشرح بشكل بسيط إيه البيانات اللي سكة بتجمعها وبتستخدمها ليه.</p>
+<h2>البيانات اللي بنحفظها</h2>
+<ul>
+<li><b>طلب الصيانة:</b> الاسم، رقم الموبايل، بيانات السيارة، المكان ووصف المشكلة. بتتحفظ في قاعدة بيانات سكة عشان نتواصل معاك أو مع ورشة مناسبة.</li>
+<li><b>حدود الاستخدام:</b> بنحسب عدد المحاولات اليومية لكل زائر باستخدام بصمة مشفّرة (SHA-256) من عنوان الـ IP، ومش بنخزن الـ IP نفسه.</li>
+<li><b>جراجي (التذكيرات والمصاريف):</b> بتتخزن في متصفحك أنت بس، ومبتتبعتش لسكة.</li>
+<li>مفيش حسابات ولا كوكيز إعلانات في الموقع.</li>
+</ul>
+<h2>المساعد الذكي والبحث من الويب</h2>
+<p>الأسئلة اللي بتكتبها للميكانيكي الذكي وبيانات السيارة في البحث بتتبعت لمزودي خدمة خارجيين لتوليد الرد والبحث في الويب (Groq وTavily، أو Google Gemini كبديل). متكتبش فيها اسمك أو رقمك أو أي بيانات شخصية. الردود إرشاد مبدئي وممكن تكون غلط، وليست بديلاً عن فحص مختص.</p>
+<h2>التحقق الأمني</h2>
+<p>ممكن نستخدم Cloudflare Turnstile لمنع الرسائل الآلية، وهو بيشتغل حسب سياسة Cloudflare.</p>
+<h2>مشاركة البيانات</h2>
+<p>بنستخدم بيانات الطلب للتواصل معاك أو مع ورشة لتنفيذ الخدمة اللي طلبتها. مش بنبيع بياناتك. لو بعتّ التفاصيل عبر واتساب فهي بتخضع لسياسة واتساب.</p>
+<h2>حذف بياناتك</h2>
+<p>تقدر تطلب حذف طلبك أو بياناتك في أي وقت بالتواصل معانا على واتساب 01067816535 مع ذكر رقم الطلب.</p>
+<h2>شروط الاستخدام</h2>
+<ul>
+<li>سكة وسيط للتواصل ولا تضمن تشخيصاً أو سعراً قبل الفحص، ومش مسؤولة عن جودة عمل أي ورشة.</li>
+<li>المعلومات والمواصفات المعروضة مرجعية، راجعها مع كتالوج الوكيل قبل أي قرار.</li>
+<li>الحاسبات تقريبية والأرقام المثال مش أسعار حقيقية.</li>
+<li>ممنوع استخدام الموقع لإرسال بيانات غير حقيقية أو الإساءة للخدمة أو إرسال طلبات آلية.</li>
+<li>لو في خطر على السلامة (فرامل، توجيه، دخان، رائحة وقود) أوقف العربية في مكان آمن واتصل بالإسعاف 123 أو الشرطة 122.</li>
+</ul>
+</main></body></html>`;
 
 const ADMIN_HTML = String.raw`<!doctype html>
 <html lang="ar" dir="rtl">
@@ -268,6 +317,8 @@ export default {
 
     if (path === "/admin" || path === "/admin/") { if (req.method !== "GET") return reply({ error: "Method not allowed" }, 405); return new Response(ADMIN_HTML, { headers: headers({ "cache-control": "no-store" }) }); }
 
+    if (path === "/privacy" && req.method === "GET") return new Response(PRIVACY_HTML, { headers: headers({ "cache-control": "public, max-age=3600" }) });
+
     if (path === "/" || path === "/index.html") {
       if (req.method !== "GET") return reply({ error: "Method not allowed" }, 405);
       return new Response(HTML, { headers: headers({ "cache-control": "public, max-age=300" }) });
@@ -303,6 +354,8 @@ export default {
         }
         return reply({error:"Method not allowed"},405);
       }
+
+      if (path === "/api/config" && req.method === "GET") return reply({ turnstile: env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : "" });
 
       if (path === "/api/health" && req.method === "GET") {
         await env.DB.prepare("SELECT 1").first();
@@ -355,6 +408,7 @@ export default {
         if (!b || !clean(b.name, 100) || !validEgyptPhone(b.phone) || !clean(b.make, 80) || !clean(b.model, 100) || !clean(b.location, 180)) {
           return reply({ error: "راجع الاسم ورقم الموبايل وبيانات السيارة والمكان." }, 400);
         }
+        if (!(await turnstileOk(env, req, b.ts))) return reply(TS_FAIL, 403);
         if (!(await takeLimit(env.DB, "req:" + await visitorKey(req), PER_REQUESTS))) {
           return reply({ error: "وصلت للحد المسموح من الطلبات اليوم. كلمنا على واتساب." }, 429);
         }
@@ -373,6 +427,7 @@ export default {
         const b = await req.json().catch(() => null);
         const q = clean(b?.q, 800), car = clean(b?.car, 120);
         if (!q) return reply({ error: "اكتب وصف المشكلة أولاً." }, 400);
+        if (!(await turnstileOk(env, req, b?.ts))) return reply(TS_FAIL, 403);
         const [personal, global] = await Promise.all([takeLimit(env.DB, await visitorKey(req), PER_VISITOR), takeLimit(env.DB, "all", PER_DAY)]);
         if (!personal || !global) return reply({ error: "وصلت للحد المسموح من الأسئلة اليوم. حاول غداً أو تواصل معنا عبر واتساب." }, 429);
         const codes = [...new Set((q.match(/\b[PBCU][0-3][0-9A-F]{3}\b/gi) || []).map(c => c.toUpperCase()))].slice(0, 4);
@@ -400,6 +455,7 @@ export default {
         const make = clean(b?.make, 80), model = clean(b?.model, 100), engine = clean(b?.engine, 100), year = Number(b?.year);
         const kind = b?.kind === "maintenance" ? "maintenance" : "specs";
         if (!make || !model || !Number.isInteger(year) || year < 1950 || year > 2035) return reply({ error: "حدد الماركة والموديل والسنة." }, 400);
+        if (!(await turnstileOk(env, req, b?.ts))) return reply(TS_FAIL, 403);
         const [personal, global] = await Promise.all([takeLimit(env.DB, await visitorKey(req), PER_VISITOR), takeLimit(env.DB, "all", PER_DAY)]);
         if (!personal || !global) return reply({ error: "وصلت للحد المسموح من عمليات الذكاء الاصطناعي اليوم. حاول غداً." }, 429);
         const car = year + " " + make + " " + model + (engine && engine !== "غير محدد" ? " " + engine : "");
