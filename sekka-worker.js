@@ -109,7 +109,7 @@ $("year").addEventListener("change",async()=>{options($("engine"),[],"جارٍ �
 $("catalogForm").addEventListener("submit",async e=>{e.preventDefault();const v={make:$("make").value,model:$("model").value,year:$("year").value,engine:$("engine").value||"غير محدد"};const html='<div class="result"><b>'+esc(v.make+" "+v.model)+" — "+esc(v.year)+'</b><br>المحرك / الفئة: '+esc(v.engine)+'</div>';$("vehicleResult").innerHTML=html;$("vehicleDetails").innerHTML='<div class="result">جارٍ تحميل المواصفات والصيانة والأعطال...</div>';$("rMake").value=v.make;$("rModel").value=v.model;$("rYear").value=v.year;$("rEngine").value=v.engine;setStatus("catalogStatus","جارٍ تحميل ملف السيارة...");try{const q=new URLSearchParams(v);const d=await json("/api/vehicle-info?"+q.toString());const groups=[["المواصفات الفنية",d.specs||[]],["جدول الصيانة",d.maintenance||[]],["أكواد الأعطال",d.dtcs||[]],["مكونات وأنظمة السيارة",d.components||[]]];let out="";for(const [title,rows] of groups){out+='<div class="result"><h3>'+title+'</h3>';if(!rows.length){out+='<p class="hint">لا توجد بيانات موثقة مسجلة لهذه السيارة حتى الآن.</p>';}else{out+='<div class="results">'+rows.map(x=>'<div class="result"><b>'+esc(x.label||x.system||x.code||x.component||"بيان")+'</b><br>'+esc(x.value||x.operation||x.title||x.description||"")+(x.unit?' '+esc(x.unit):"")+(x.details?'<p>'+esc(x.details)+'</p>':"")+(x.source_name?'<small>المصدر: '+esc(x.source_name)+'</small>':"")+'</div>').join("")+'</div>';}out+='</div>';} $("vehicleDetails").innerHTML=out;setStatus("catalogStatus","تم تحميل ملف السيارة","ok");}catch(err){$("vehicleDetails").innerHTML='<div class="result">تم اختيار السيارة، لكن تعذر تحميل التفاصيل. تأكد من تشغيل ملف توسعة قاعدة البيانات ونشر تحديث الموقع.</div>';setStatus("catalogStatus",err.message,"error");}});
 $("catalogSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const q=e.target.value.trim();if(q)setStatus("catalogStatus","استخدم قوائم الماركة والموديل لتحديد نتيجة دقيقة.","");}});
 $("requestForm").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget;const data=Object.fromEntries(new FormData(f));const phone=data.phone.replace(/[^\d+]/g,"").replace(/^(\+?20|0020)/,"0");if(!/^01[0125]\d{8}$/.test(phone)){setStatus("requestStatus","اكتب رقم موبايل مصري صحيح من 11 رقم.","error");return;}data.phone=phone;const b=f.querySelector("button");b.disabled=true;setStatus("requestStatus","جارٍ حفظ الطلب...");try{const d=await json("/api/requests",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)});const msg="طلب صيانة جديد — سكة\nرقم الطلب: "+d.id+"\n"+Object.entries(data).map(([k,v])=>k+": "+v).join("\n");$("requestResult").hidden=false;$("requestResult").innerHTML='<div class="result"><b>تم حفظ طلبك بنجاح.</b><p>رقم الطلب: '+esc(d.id)+'</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/201067816535?text='+encodeURIComponent(msg)+'">إرسال التفاصيل عبر واتساب</a></div>';setStatus("requestStatus","تم الحفظ في قاعدة البيانات","ok");}catch(err){setStatus("requestStatus",err.message,"error");}finally{b.disabled=false;}});
-$("aiForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("aiButton");b.disabled=true;$("aiAnswer").hidden=false;$("aiAnswer").textContent="جارٍ تحليل الأعراض...";setStatus("aiStatus","");try{const d=await json("/api/ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({car:$("aiCar").value,q:$("aiQuestion").value})});$("aiAnswer").textContent=d.text||"لم يصل رد.";setStatus("aiStatus","تم الرد","ok");}catch(err){$("aiAnswer").textContent=err.message;setStatus("aiStatus","تعذر إكمال الطلب","error");}finally{b.disabled=false;}});
+$("aiForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("aiButton");b.disabled=true;$("aiAnswer").hidden=false;$("aiAnswer").textContent="جارٍ تحليل الأعراض...";setStatus("aiStatus","");try{const d=await json("/api/ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({car:$("aiCar").value,q:$("aiQuestion").value})});const A=$("aiAnswer");A.textContent=d.text||"لم يصل رد.";if(d.sources&&d.sources.length){const w=document.createElement("div");w.style.marginTop="12px";w.append(d.searched?"مصادر من الويب: ":"المصادر: ");d.sources.forEach(x=>{if(!/^https:\/\//.test(x.url))return;const l=document.createElement("a");l.href=x.url;l.target="_blank";l.rel="noopener";l.textContent=x.title;l.style.marginInlineEnd="12px";w.append(l)});A.append(w)}setStatus("aiStatus","تم الرد","ok");}catch(err){$("aiAnswer").textContent=err.message;setStatus("aiStatus","تعذر إكمال الطلب","error");}finally{b.disabled=false;}});
 document.querySelectorAll("nav a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll("nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
 loadMakes();
 const gnum=x=>Math.round(x).toLocaleString("ar-EG");let gdb={rem:[],exp:[]};try{gdb=Object.assign(gdb,JSON.parse(localStorage.getItem("sekka-garage")||"{}"))}catch(e){}
@@ -303,21 +303,37 @@ export default {
           takeLimit(env.DB, "all", PER_DAY)
         ]);
         if (!personal || !global) return reply({ error: "وصلت للحد المسموح من الأسئلة اليوم. حاول غداً أو تواصل معنا عبر واتساب." }, 429);
+        const codes = [...new Set((q.match(/\b[PBCU][0-3][0-9A-F]{3}\b/gi) || []).map(c => c.toUpperCase()))].slice(0, 4);
+        let dbNotes = "";
+        if (codes.length) {
+          try {
+            const rs = await env.DB.prepare("SELECT code,title,symptoms FROM dtc_codes WHERE make='' AND code IN (" + codes.map(() => "?").join(",") + ") LIMIT 8").bind(...codes).all();
+            dbNotes = (rs.results || []).map(r => r.code + ": " + r.title + " - " + r.symptoms).join("\n");
+          } catch (e) { console.log("dtc lookup", String(e)); }
+        }
+        const SYSTEM = "أنت مساعد ميكانيكا سيارات في مصر. أجب بالعربية المصرية الواضحة. ابدأ بتحديد هل القيادة آمنة أم لا، ثم اذكر الأسباب المحتملة والخطوات الآمنة التالية والتخصص المناسب. لا تجزم بالتشخيص ولا تخترع مواصفات أو أسعاراً. عند أعراض الفرامل أو التوجيه أو دخان أو رائحة وقود أو ارتفاع حرارة شديد، أعطِ تحذيراً واضحاً بالتوقف في مكان آمن وطلب فني/ونش. لا تطلب بيانات شخصية. لديك أداة بحث على الويب: استخدمها للمعلومات المتغيرة أو الخاصة بموديل محدد (مشاكل شائعة، نشرات استدعاء، أسعار قطع تقريبية في مصر) وفضّل المصادر الموثوقة، وقل بوضوح لو المعلومة غير مؤكدة أو لم تجدها. لو وردت بيانات من قاعدة سكة فاعتمد عليها كأساس وأكمل بالبحث.";
+        const prompt = "السيارة: " + (car || "غير محددة") + "\nالأعراض: " + q + (dbNotes ? "\nبيانات من قاعدة سكة:\n" + dbNotes : "");
         let model = clean(env.GEMINI_MODEL || "gemini-3.8-flash", 80);
-        let upstream;
+        let upstream, searched = true;
         try {
-          const call = m => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(m) + ":generateContent", {
-          method: "POST",
-          signal: AbortSignal.timeout(25000),
-          headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: "أنت مساعد ميكانيكا سيارات في مصر. أجب بالعربية المصرية الواضحة. ابدأ بتحديد هل القيادة آمنة أم لا، ثم اذكر الأسباب المحتملة والخطوات الآمنة التالية والتخصص المناسب. لا تجزم بالتشخيص ولا تخترع مواصفات أو أسعاراً. عند أعراض الفرامل أو التوجيه أو دخان أو رائحة وقود أو ارتفاع حرارة شديد، أعطِ تحذيراً واضحاً بالتوقف في مكان آمن وطلب فني/ونش. لا تطلب بيانات شخصية." }] },
-            contents: [{ role: "user", parts: [{ text: "السيارة: " + (car || "غير محددة") + "\nالأعراض: " + q }] }],
-            generationConfig: { temperature: 0.3, maxOutputTokens: 700 }
-          })
+          const call = (m, search) => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(m) + ":generateContent", {
+            method: "POST",
+            signal: AbortSignal.timeout(30000),
+            headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: SYSTEM }] },
+              contents: [{ role: "user", parts: [{ text: prompt }] }],
+              ...(search ? { tools: [{ google_search: {} }] } : {}),
+              generationConfig: { temperature: 0.3, maxOutputTokens: 1200 }
+            })
           });
-          upstream = await call(model);
-          if (upstream.status === 404 && !env.GEMINI_MODEL) { model = "gemini-3.6-flash"; upstream = await call(model); }
+          upstream = await call(model, true);
+          if (upstream.status === 404 && !env.GEMINI_MODEL) { model = "gemini-3.6-flash"; upstream = await call(model, true); }
+          if (upstream.status === 400 || upstream.status === 403) {
+            console.log("Search grounding rejected", upstream.status, (await upstream.clone().text()).slice(0, 600));
+            searched = false;
+            upstream = await call(model, false);
+          }
         } catch (err) {
           console.log("Gemini connection error", String(err));
           if (err?.name === "TimeoutError" || err?.name === "AbortError") {
@@ -332,7 +348,10 @@ export default {
         }
         const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("").trim();
         if (!text) return reply({ error: "لم يصل رد واضح. حاول صياغة السؤال مرة أخرى." }, 502);
-        return reply({ text });
+        const gm = data.candidates?.[0]?.groundingMetadata;
+        const seen = new Set();
+        const sources = (gm?.groundingChunks || []).map(c => c.web).filter(w => w && /^https:\/\//.test(w.uri || "") && !seen.has(w.uri) && seen.add(w.uri)).slice(0, 5).map(w => ({ title: clean(w.title || w.uri, 120), url: w.uri }));
+        return reply({ text, sources, searched: searched && !!gm });
       }
 
       return reply({ error: "المسار غير موجود" }, 404);
