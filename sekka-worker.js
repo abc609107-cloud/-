@@ -224,7 +224,7 @@ async function runGroq(env, o) {
     return { error: e?.name === "TimeoutError" || e?.name === "AbortError" ? "استغرق الاتصال بالمساعد وقتاً أطول من اللازم. حاول مرة أخرى." : "تعذر الاتصال بخدمة المساعد. حاول لاحقاً.", status: 502 };
   }
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) { console.log("Groq error", r.status, JSON.stringify(d).slice(0, 800)); return { error: r.status === 429 ? "فيه ضغط على المساعد دلوقتي، جرب بعد شوية." : "تعذر الحصول على رد من المساعد حالياً. حاول لاحقاً.", status: 502 }; }
+  if (!r.ok) { console.log("Groq error", r.status, JSON.stringify(d).slice(0, 800)); return { error: r.status === 429 ? "فيه ضغط على المساعد دلوقتي، جرب بعد شوية." : "تعذر الحصول على رد من المساعد حالياً (Groq " + r.status + (d?.error?.code ? " " + clean(String(d.error.code), 40) : "") + "). حاول لاحقاً.", status: 502 }; }
   const text = String(d.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
   return { text, sources: results.map(x => ({ title: clean(x.title || x.url, 120), url: x.url })), searched: results.length > 0 };
 }
@@ -252,7 +252,7 @@ async function runGemini(env, o) {
     return { error: e?.name === "TimeoutError" || e?.name === "AbortError" ? "استغرق الاتصال بالمساعد وقتاً أطول من اللازم. حاول مرة أخرى." : "تعذر الاتصال بخدمة المساعد. حاول لاحقاً.", status: 502 };
   }
   const d = await up.json().catch(() => ({}));
-  if (!up.ok) { console.log("Gemini error", up.status, JSON.stringify(d).slice(0, 1200)); return { error: "تعذر الحصول على رد من المساعد حالياً. حاول لاحقاً.", status: 502 }; }
+  if (!up.ok) { console.log("Gemini error", up.status, JSON.stringify(d).slice(0, 1200)); return { error: "تعذر الحصول على رد من المساعد حالياً (Gemini " + up.status + (d?.error?.status ? " " + clean(String(d.error.status), 40) : "") + "). حاول لاحقاً.", status: 502 }; }
   const cand = d.candidates?.[0];
   const text = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("\n").trim();
   const seen = new Set();
