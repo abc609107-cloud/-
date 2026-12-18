@@ -1,6 +1,3 @@
--- سكة: توسعة موسوعة بيانات السيارات — Migration آمنة على D1
--- شغّل هذا الملف مرة واحدة في Cloudflare D1 Console على قاعدة sekka-db.
-
 CREATE TABLE IF NOT EXISTS data_sources (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -13,22 +10,16 @@ CREATE TABLE IF NOT EXISTS data_sources (
 
 CREATE TABLE IF NOT EXISTS vehicle_specs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  make TEXT NOT NULL,
-  model TEXT NOT NULL,
-  year INTEGER NOT NULL,
-  engine TEXT NOT NULL DEFAULT '',
-  market TEXT NOT NULL DEFAULT 'مصر',
-  system TEXT NOT NULL,
-  spec_key TEXT NOT NULL,
-  spec_value TEXT NOT NULL,
-  unit TEXT NOT NULL DEFAULT '',
-  notes TEXT NOT NULL DEFAULT '',
+  make TEXT,
+  model TEXT,
+  year INTEGER,
+  engine TEXT,
+  system TEXT,
+  specification TEXT,
   source_id INTEGER,
-  verified_at TEXT,
-  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY(source_id) REFERENCES data_sources(id)
+  notes TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_specs_vehicle ON vehicle_specs(make,model,year,engine,market);
+CREATE INDEX IF NOT EXISTS idx_specs_vehicle ON vehicle_specs(make,model,year,engine);
 
 CREATE TABLE IF NOT EXISTS maintenance_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -56,12 +47,8 @@ CREATE TABLE IF NOT EXISTS dtc_codes (
   system TEXT NOT NULL,
   title TEXT NOT NULL,
   symptoms TEXT NOT NULL DEFAULT '',
-  causes TEXT NOT NULL DEFAULT '',
-  checks TEXT NOT NULL DEFAULT '',
   severity TEXT NOT NULL DEFAULT 'متوسط',
-  source_id INTEGER,
-  verified_at TEXT,
-  FOREIGN KEY(source_id) REFERENCES data_sources(id)
+  source_id INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_dtc_lookup ON dtc_codes(code,make,model);
 
