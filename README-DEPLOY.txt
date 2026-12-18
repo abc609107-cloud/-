@@ -71,3 +71,10 @@ WHERE make='Hyundai' AND model='Tucson' AND year_from=2020;
 الخيار المجاني: GROQ_API_KEY من console.groq.com مع TAVILY_API_KEY من tavily.com. الموديل الافتراضي llama-3.3-70b-versatile ويمكن تغييره بمتغير GROQ_MODEL.
 الخيار البديل: GEMINI_API_KEY من aistudio.google.com/apikey.
 لو الاتنين موجودين يُستخدم Groq مع Tavily. لو مفتاح واحد فقط من (Groq, Tavily) موجود يُستخدم Gemini.
+
+
+حدود الاستخدام (في الكود): PER_VISITOR=5 عمليات ذكاء اصطناعي لكل زائر يومياً، PER_DAY=30 إجمالي يومياً، PER_REQUESTS=5 طلبات صيانة لكل زائر يومياً. عدّل الثوابت في أول sekka-worker.js لو احتجت.
+
+Cloudflare Turnstile (اختياري، يمنع الروبوتات): من لوحة Cloudflare > Turnstile أنشئ Widget لدومين الموقع، ثم في Worker > Settings > Variables and Secrets أضف TURNSTILE_SITEKEY كمتغير نصي (Text) وTURNSTILE_SECRET كـ Secret. لو واحد منهم ناقص يبقى التحقق متوقف.
+
+صفحة الخصوصية والشروط متاحة على /privacy ومربوطة من أسفل الصفحة الرئيسية.
