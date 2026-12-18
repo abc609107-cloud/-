@@ -23,7 +23,7 @@ const HTML = String.raw`<!doctype html>
 button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}a{color:inherit}.shell{width:min(1120px,calc(100% - 32px));margin:auto}
 header{position:sticky;top:0;z-index:10;background:#f4f7f5ed;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .head{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:10px;font:900 25px Cairo,sans-serif;text-decoration:none}.brandmark{width:38px;height:38px;border-radius:13px;background:var(--lime);display:grid;place-items:center;color:#173323;font-size:23px}
-.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}button.svc{width:100%;border:1px solid transparent;font:inherit;color:inherit;text-align:right;cursor:pointer}button.svc:hover{border-color:var(--green)}button.svc .go{display:block;margin-top:8px;color:var(--green);font-weight:700;font-size:14px}nav a.cta{background:var(--green);color:#fff}nav a.cta:hover{background:var(--green);color:#fff}@media(max-width:900px){.grid4{grid-template-columns:1fr 1fr}}@media(max-width:520px){.grid4{grid-template-columns:1fr}}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}a.service{display:block;text-decoration:none;color:inherit}a.service .go{display:block;margin-top:8px;color:var(--green);font-weight:700;font-size:14px}#partnerList .btn{margin:10px 6px 0 0;padding:8px 14px;display:inline-block;text-decoration:none}button.svc{width:100%;border:1px solid transparent;font:inherit;color:inherit;text-align:right;cursor:pointer}button.svc:hover{border-color:var(--green)}button.svc .go{display:block;margin-top:8px;color:var(--green);font-weight:700;font-size:14px}nav a.cta{background:var(--green);color:#fff}nav a.cta:hover{background:var(--green);color:#fff}@media(max-width:900px){.grid4{grid-template-columns:1fr 1fr}}@media(max-width:520px){.grid4{grid-template-columns:1fr}}
 nav{display:flex;gap:7px;overflow:auto;scrollbar-width:none;padding:8px 0}nav a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:7px 12px;border-radius:30px;font-size:14px;font-weight:600}nav a:hover,nav a.active{background:var(--soft);color:var(--green)}
 .hero{padding:54px 0 34px;display:grid;grid-template-columns:1.08fr .92fr;gap:32px;align-items:center}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--soft);color:var(--green);border-radius:30px;padding:6px 13px;font-size:13px;font-weight:700}
@@ -96,6 +96,11 @@ footer{margin-top:36px;background:#142820;color:#dce9e2;padding:30px 0}.foot{dis
 <div class="card"><h3 style="margin-top:0">تكلفة المشوار</h3><form onsubmit="return false"><label>المسافة (كم)<input id="g-km" type="number" min="0" value="220"></label><label>الاستهلاك (لتر لكل 100 كم)<input id="g-l100" type="number" min="0" value="8"></label><label>سعر اللتر (اكتب سعر النهارده)<input id="g-pr" type="number" min="0" step="0.01" value="24"></label></form><p id="g-trip"></p></div>
 <div class="card"><h3 style="margin-top:0">قسط العربية</h3><form onsubmit="return false"><label>المبلغ المقسّط<input id="g-am" type="number" min="0" value="500000"></label><label>الفايدة السنوية % (ثابتة)<input id="g-ir" type="number" min="0" value="15"></label><label>عدد السنين<input id="g-yr" type="number" min="1" value="5"></label></form><p id="g-inst"></p><p class="hint">حساب تقريبي من غير مصاريف إدارية أو تأمين. أرقام المثال مش أسعار حقيقية.</p></div></div></section>
 
+<section id="guides"><div class="section-title"><div><span class="eyebrow">دليل</span><h2>مقالات صيانة مفيدة</h2></div><p><a href="/guides">كل المقالات ←</a></p></div><div class="grid3"><!--GUIDES--></div></section>
+
+<section id="partners" hidden><div class="section-title"><div><span class="eyebrow">إعلانات</span><h2>ورش وموردين</h2></div><p>إعلانات مدفوعة. سكة مش مسؤولة عن جودة الخدمة، اتأكد قبل ما تتعامل.</p></div><div class="grid3" id="partnerList"></div></section>
+<p class="hint" style="text-align:center">عندك ورشة أو محل قطع غيار؟ <a id="adLink" href="#" target="_blank" rel="noopener">أعلن في سكة</a></p>
+
 <section id="request"><div class="section-title"><div><span class="eyebrow">طلب خدمة</span><h2>اطلب خدمة لسيارتك</h2></div><p>سيتم حفظ الطلب في قاعدة بيانات سكة ثم يمكنك إرساله عبر واتساب.</p></div>
 <div class="card"><form id="requestForm"><div class="grid2">
 <label>الاسم<input name="name" required maxlength="100" autocomplete="name"></label><label>رقم الموبايل<input name="phone" type="tel" required inputmode="tel" placeholder="01xxxxxxxxx"></label>
@@ -104,7 +109,7 @@ footer{margin-top:36px;background:#142820;color:#dce9e2;padding:30px 0}.foot{dis
 <label>الخدمة المطلوبة<select name="service"><option>ميكانيكا</option><option>كهرباء</option><option>تكييف</option><option>عفشة وكاوتش</option><option>سمكرة ودهان</option><option>زيت وصيانة دورية</option><option>ونش أو عطل على الطريق</option><option>طلب قطعة غيار</option><option>بيع أو شراء عربية</option><option>تأمين وتراخيص</option></select></label><label>المنطقة / العنوان<input name="location" required placeholder="المدينة والشارع"></label>
 <label class="wide">وصف المشكلة<textarea name="problem" rows="3" maxlength="1500" placeholder="اشرح الأعراض ومتى تظهر..."></textarea></label></div><div class="form-actions"><button class="btn" type="submit">احفظ وجهّز الطلب</button><span id="requestStatus" class="status" role="status"></span></div></form><div id="requestResult" class="results" hidden></div></div></section>
 </main>
-<footer><div class="shell foot"><div><b style="font:800 22px Cairo">سِكّة</b><p>منصة لتسهيل الوصول إلى خدمات صيانة السيارات.</p></div><div><b>تواصل معنا</b><p>واتساب: 01067816535</p><p>سكة وسيط للتواصل، ولا تضمن تشخيصاً أو سعراً قبل الفحص.</p><p><a href="/privacy">سياسة الخصوصية وشروط الاستخدام</a></p></div></div></footer>
+<footer><div class="shell foot"><div><b style="font:800 22px Cairo">سِكّة</b><p>منصة لتسهيل الوصول إلى خدمات صيانة السيارات.</p></div><div><b>تواصل معنا</b><p>واتساب: 01067816535</p><p>سكة وسيط للتواصل، ولا تضمن تشخيصاً أو سعراً قبل الفحص.</p><p><a href="/guides">دليل الصيانة</a> · <a href="/privacy">سياسة الخصوصية وشروط الاستخدام</a></p></div></div></footer>
 <a class="fab" href="https://wa.me/201067816535" target="_blank" rel="noopener">واتساب</a>
 
 <script>
@@ -125,6 +130,8 @@ $("vehicleDetails").addEventListener("click",async e=>{const btn=e.target.closes
 $("catalogSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const q=e.target.value.trim();if(q)setStatus("catalogStatus","استخدم قوائم الماركة والموديل لتحديد نتيجة دقيقة.","");}});
 $("requestForm").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget;const data=Object.fromEntries(new FormData(f));const phone=data.phone.replace(/[^\d+]/g,"").replace(/^(\+?20|0020)/,"0");if(!/^01[0125]\d{8}$/.test(phone)){setStatus("requestStatus","اكتب رقم موبايل مصري صحيح من 11 رقم.","error");return;}data.phone=phone;const b=f.querySelector("button");b.disabled=true;setStatus("requestStatus","جارٍ حفظ الطلب...");try{const d=await json("/api/requests",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({},data,{ts:await getTs()}))});const msg="طلب صيانة جديد — سكة\nرقم الطلب: "+d.id+"\n"+Object.entries(data).map(([k,v])=>k+": "+v).join("\n");$("requestResult").hidden=false;$("requestResult").innerHTML='<div class="result"><b>تم حفظ طلبك بنجاح.</b><p>رقم الطلب: '+esc(d.id)+'</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/201067816535?text='+encodeURIComponent(msg)+'">إرسال التفاصيل عبر واتساب</a></div>';setStatus("requestStatus","تم الحفظ في قاعدة البيانات","ok");}catch(err){setStatus("requestStatus",err.message,"error");}finally{b.disabled=false;}});
 $("aiForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("aiButton");b.disabled=true;$("aiAnswer").hidden=false;$("aiAnswer").textContent="جارٍ تحليل الأعراض...";setStatus("aiStatus","");try{const d=await json("/api/ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({car:$("aiCar").value,q:$("aiQuestion").value,ts:await getTs()})});const A=$("aiAnswer");A.textContent=d.text||"لم يصل رد.";if(d.sources&&d.sources.length){const w=document.createElement("div");w.style.marginTop="12px";w.append(d.searched?"مصادر من الويب: ":"المصادر: ");d.sources.forEach(x=>{if(!/^https:\/\//.test(x.url))return;const l=document.createElement("a");l.href=x.url;l.target="_blank";l.rel="noopener";l.textContent=x.title;l.style.marginInlineEnd="12px";w.append(l)});A.append(w)}setStatus("aiStatus","تم الرد","ok");}catch(err){$("aiAnswer").textContent=err.message;setStatus("aiStatus","تعذر إكمال الطلب","error");}finally{b.disabled=false;}});
+(async()=>{try{const d=await json("/api/sponsors");const L=$("partnerList");(d.sponsors||[]).forEach(x=>{const c=document.createElement("div");c.className="service";const tag=document.createElement("span");tag.className="pill";tag.textContent="إعلان"+(x.category?" · "+x.category:"");const t=document.createElement("b");t.textContent=x.name;const p=document.createElement("p");p.textContent=x.description||"";c.append(tag,t,p);if(x.phone){const a=document.createElement("a");a.className="btn secondary";a.target="_blank";a.rel="noopener";a.href="https://wa.me/20"+x.phone.replace(/^0/,"");a.textContent="واتساب";c.append(a)}if(x.link&&/^https:\/\//.test(x.link)){const a=document.createElement("a");a.className="btn secondary";a.target="_blank";a.rel="noopener nofollow sponsored";a.href=x.link;a.textContent="زيارة";c.append(a)}L.append(c)});if(L.children.length)$("partners").hidden=false}catch(e){}})();
+$("adLink").href="https://wa.me/201067816535?text="+encodeURIComponent("عايز أعلن في سكة");
 document.querySelectorAll(".svc").forEach(b=>b.addEventListener("click",()=>{const sel=document.querySelector("#requestForm [name=service]");if(sel)sel.value=b.dataset.svc;const r=$("request");r.scrollIntoView({behavior:"smooth"});const n=document.querySelector("#requestForm [name=name]");if(n)setTimeout(()=>n.focus({preventScroll:true}),400)}));
 document.querySelectorAll("nav a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll("nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
 loadMakes();
@@ -231,7 +238,8 @@ const ADMIN_HTML = String.raw`<!doctype html>
 <h1>لوحة تحكم سِكّة</h1>
 <section class="card" id="login"><p>أدخل رمز الإدارة ADMIN_TOKEN</p><input id="token" type="password" autocomplete="current-password" placeholder="رمز الإدارة"><button id="go" type="button">دخول</button><p id="msg" class="error"></p></section>
 <section id="app"><div class="stats"><div class="stat">كل الطلبات: <b id="total">0</b></div><div class="stat">جديدة: <b id="fresh">0</b></div><div class="stat">مكتملة: <b id="done">0</b></div></div>
-<div class="card"><button id="refresh" type="button">تحديث</button><button id="out" type="button">خروج</button><select id="filter"><option value="all">كل الحالات</option><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="in_progress">قيد التنفيذ</option><option value="done">مكتمل</option><option value="cancelled">ملغي</option></select><p id="status"></p><div class="scroll"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>السيارة</th><th>الخدمة والمشكلة</th><th>المكان</th><th>الحالة</th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
+<div class="card"><button id="refresh" type="button">تحديث</button><button id="out" type="button">خروج</button><select id="filter"><option value="all">كل الحالات</option><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="in_progress">قيد التنفيذ</option><option value="done">مكتمل</option><option value="cancelled">ملغي</option></select><p id="status"></p><div class="scroll"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>السيارة</th><th>الخدمة والمشكلة</th><th>المكان</th><th>الحالة</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="card"><h2>الإعلانات والموردين</h2><form id="spForm"><input id="spName" maxlength="80" placeholder="اسم المعلن" required><input id="spCat" maxlength="40" placeholder="النوع (ورشة، قطع غيار...)"><input id="spDesc" maxlength="200" placeholder="وصف قصير"><input id="spPhone" placeholder="موبايل 01xxxxxxxxx"><input id="spLink" placeholder="رابط https:// (اختياري)"><button type="submit">إضافة</button></form><p id="spMsg"></p><div class="scroll"><table><tbody id="spRows"></tbody></table></div></div></section>
 </main><script>
 (function(){
 var token=sessionStorage.getItem("sekka_admin_token")||"",items=[];
@@ -241,9 +249,12 @@ function logout(){token="";sessionStorage.removeItem("sekka_admin_token");el("ap
 async function api(method,body){var opt={method:method||"GET",headers:{"authorization":"Bearer "+token,"content-type":"application/json"}};if(body)opt.body=JSON.stringify(body);var response=await fetch("/api/admin/requests",opt);var data=await response.json().catch(function(){return {error:"استجابة الخادم غير مفهومة"}});if(!response.ok)throw new Error(data.error||("خطأ HTTP "+response.status));return data}
 function render(){var f=el("filter").value,labels={new:"جديد",contacted:"تم التواصل",in_progress:"قيد التنفيذ",done:"مكتمل",cancelled:"ملغي"};var rows=items.filter(function(x){return f==="all"||x.status===f});el("rows").innerHTML=rows.map(function(x){return "<tr><td>"+esc(new Date(x.created_at).toLocaleString("ar-EG"))+"</td><td><b>"+esc(x.name)+"</b><br>"+esc(x.phone)+"</td><td>"+esc(x.make)+" "+esc(x.model)+"<br>"+esc(x.year||"")+" "+esc(x.engine||"")+"</td><td>"+esc(x.service)+"<br>"+esc(x.problem||"—")+"</td><td>"+esc(x.location)+"</td><td><select data-id='"+esc(x.id)+"'>"+Object.keys(labels).map(function(k){return "<option value='"+k+"' "+(x.status===k?"selected":"")+">"+labels[k]+"</option>"}).join("")+"</select></td></tr>"}).join("")||"<tr><td colspan='6'>لا توجد طلبات.</td></tr>";Array.prototype.forEach.call(document.querySelectorAll("select[data-id]"),function(sel){sel.onchange=async function(){try{await api("PATCH",{id:sel.getAttribute("data-id"),status:sel.value});await load()}catch(e){el("status").textContent=e.message}}})}
 async function load(){el("status").textContent="جارٍ تحميل الطلبات...";try{var d=await api("GET");items=d.requests||[];el("total").textContent=d.stats.total||0;el("fresh").textContent=d.stats.new||0;el("done").textContent=d.stats.done||0;render();el("status").textContent="تم تحميل البيانات"}catch(e){el("status").textContent=e.message;if(e.message.indexOf("مصرح")!==-1)logout()}}
-el("go").onclick=async function(){token=el("token").value.trim();if(!token){el("msg").textContent="أدخل رمز الإدارة أولاً";return}el("msg").textContent="جارٍ التحقق...";try{var d=await api("GET");sessionStorage.setItem("sekka_admin_token",token);el("msg").textContent="";el("login").style.display="none";el("app").style.display="block";items=d.requests||[];el("total").textContent=d.stats.total||0;el("fresh").textContent=d.stats.new||0;el("done").textContent=d.stats.done||0;render();el("status").textContent="تم تحميل البيانات"}catch(e){el("msg").textContent=e.message;token=""}};
-el("refresh").onclick=load;el("out").onclick=logout;el("filter").onchange=render;
-if(token){el("login").style.display="none";el("app").style.display="block";load()}
+el("go").onclick=async function(){token=el("token").value.trim();if(!token){el("msg").textContent="أدخل رمز الإدارة أولاً";return}el("msg").textContent="جارٍ التحقق...";try{var d=await api("GET");sessionStorage.setItem("sekka_admin_token",token);el("msg").textContent="";el("login").style.display="none";el("app").style.display="block";items=d.requests||[];el("total").textContent=d.stats.total||0;el("fresh").textContent=d.stats.new||0;el("done").textContent=d.stats.done||0;render();el("status").textContent="تم تحميل البيانات";spLoad()}catch(e){el("msg").textContent=e.message;token=""}};
+async function sapi(method,body){var opt={method:method,headers:{"authorization":"Bearer "+token,"content-type":"application/json"}};if(body)opt.body=JSON.stringify(body);var r=await fetch("/api/admin/sponsors",opt);var d=await r.json().catch(function(){return {error:"استجابة غير مفهومة"}});if(!r.ok)throw new Error(d.error||"خطأ");return d}
+async function spLoad(){try{var d=await sapi("GET");el("spRows").innerHTML=(d.sponsors||[]).map(function(x){return "<tr><td><b>"+esc(x.name)+"</b><br>"+esc(x.category||"")+"</td><td>"+esc(x.description||"")+"<br>"+esc(x.phone||"")+" "+esc(x.link||"")+"</td><td>"+(x.active?"ظاهر":"مخفي")+"</td><td><button data-sp='"+esc(x.id)+"' data-a='"+(x.active?0:1)+"' type='button'>"+(x.active?"إخفاء":"إظهار")+"</button><button data-sp='"+esc(x.id)+"' data-del='1' type='button' style='background:#b42318'>حذف</button></td></tr>"}).join("")||"<tr><td>مفيش إعلانات.</td></tr>";Array.prototype.forEach.call(document.querySelectorAll("button[data-sp]"),function(b){b.onclick=async function(){try{if(b.getAttribute("data-del"))await sapi("PATCH",{id:b.getAttribute("data-sp"),delete:true});else await sapi("PATCH",{id:b.getAttribute("data-sp"),active:b.getAttribute("data-a")==="1"});spLoad()}catch(e){el("spMsg").textContent=e.message}}})}catch(e){el("spMsg").textContent=e.message}}
+el("spForm").onsubmit=async function(ev){ev.preventDefault();try{await sapi("POST",{name:el("spName").value,category:el("spCat").value,description:el("spDesc").value,phone:el("spPhone").value,link:el("spLink").value});el("spForm").reset();el("spMsg").textContent="تمت الإضافة";spLoad()}catch(e){el("spMsg").textContent=e.message}};
+el("refresh").onclick=function(){load();spLoad()};el("out").onclick=logout;el("filter").onchange=render;
+if(token){el("login").style.display="none";el("app").style.display="block";load();spLoad()}
 })();
 </script></body></html>`;
 
@@ -322,6 +333,107 @@ async function runGemini(env, o) {
   return { text, sources, searched: searched && !!cand?.groundingMetadata };
 }
 
+const GUIDES = [
+  { slug: "engine-oil-change", title: "كل قد إيه تغيّر زيت المحرك؟", desc: "الفاصل الصحيح لتغيير زيت العربية وعلامات إنه محتاج يتغيّر قبل ميعاده.",
+    body: [
+      ["p", "الفاصل بين تغييرين للزيت بيختلف حسب الشركة ونوع الزيت وطريقة قيادتك. الأصل إنك تتبع الرقم المكتوب في كتيب العربية أو ملصق الصيانة، وهو غالبًا بيتحسب بالكيلومترات أو بالشهور، أيهما أسبق."],
+      ["h", "إمتى تغيّره بدري؟"],
+      ["ul", ["زحمة شديدة وتشغيل متقطع ومسافات قصيرة كتير.", "حر شديد أو أتربة كتير.", "جر حمولة تقيلة أو قيادة عنيفة.", "العربية بتشتغل ساعات طويلة واقفة والمحرك شغال."]],
+      ["h", "علامات إن الزيت محتاج يتغيّر"],
+      ["ul", ["لمبة ضغط الزيت أو لمبة الصيانة منورة.", "صوت المحرك بقى أعلى من المعتاد.", "لون الزيت أسود جدًا أو قوامه تقيل ومتسخ على عصا قياس الزيت.", "ريحة حرق أو انخفاض ملحوظ في مستوى الزيت."]],
+      ["h", "نصايح"],
+      ["ul", ["غيّر الفلتر مع الزيت، لأن الفلتر المسدود يقلل الفايدة.", "استخدم الدرجة والمواصفة اللي الشركة بتحددها لموتورك.", "اتأكد من مستوى الزيت على عصا قياس الزيت كل فترة والعربية على أرض مستوية."]]
+    ] },
+  { slug: "check-engine-light", title: "لمبة المحرك نورت: أعمل إيه؟", desc: "خطوات عملية لما تنور لمبة الموتور، ومتى توقف العربية فورًا.",
+    body: [
+      ["p", "لمبة المحرك (Check Engine) معناها إن كمبيوتر العربية سجّل خلل في المحرك أو العادم أو الإشعال. مش كل مرة بتبقى كارثة، لكن لازم تتفحص."],
+      ["h", "لو اللمبة ثابتة"],
+      ["ul", ["اتأكد إن غطا خزان البنزين مقفول كويس، وده سبب شائع.", "لاحظ إن كان في تغيير في الأداء: رعشة، قلة عزم، زيادة استهلاك.", "احجز فحص بجهاز الكمبيوتر (OBD) في أقرب وقت، وهيطلع لك كود عطل زي P0300."]],
+      ["h", "لو اللمبة بتومض"],
+      ["p", "الوميض عادة معناه خلل شديد زي فشل إشعال في السلندرات، وممكن يتلف الكتلايزر. قلل السرعة وأوقف العربية في مكان آمن وروح ورشة أو اطلب ونش."],
+      ["h", "إمتى توقف فورًا؟"],
+      ["ul", ["مؤشر الحرارة عالي أو بخار من الكبوت.", "لمبة ضغط الزيت منورة.", "صوت دق قوي أو دخان أو ريحة حرق."]],
+      ["p", "تقدر تكتب كود العطل للميكانيكي الذكي في سكة عشان يشرح لك معناه المبدئي."]
+    ] },
+  { slug: "buying-used-car", title: "إزاي تفحص عربية مستعملة قبل الشراء", desc: "قايمة فحص بسيطة قبل ما تدفع: الأوراق، الشاسيه، المحرك، والتجربة على الطريق.",
+    body: [
+      ["h", "الأول: الأوراق"],
+      ["ul", ["الرخصة سارية وبيانات الشاسيه والموتور مطابقة للعربية.", "اتأكد إن البايع هو المالك المسجل، واطلب رؤية الأصل.", "اسأل عن المخالفات والأقساط والالتزامات على العربية."]],
+      ["h", "الفحص الخارجي"],
+      ["ul", ["فروق في لون الدهان أو فواصل غير منتظمة بين الأبواب قد تعني حادثة سابقة.", "حالة الكاوتش وتآكله بشكل غير متساوي قد يدل على مشكلة عفشة.", "تسريب زيت أو مياه تحت العربية."]],
+      ["h", "تحت الكبوت وداخل العربية"],
+      ["ul", ["لون وحالة الزيت وسائل التبريد.", "تشغيل المحرك على البارد: أي دخان غير طبيعي أو صوت غريب.", "تشغيل كل الكهرباء والتكييف والشبابيك.", "لمبات التابلوه تنور عند التشغيل وتطفي بعدها."]],
+      ["h", "التجربة على الطريق"],
+      ["ul", ["الفرامل تشتغل بانتظام من غير اهتزاز أو سحب لجنب.", "الدريكسيون ثابت والعربية مش بتشد على ناحية.", "تغيير السرعات سلس."]],
+      ["p", "الأفضل تفحصها عند مركز فحص أو ميكانيكي تثق فيه قبل الدفع. ودي نقاط عامة ومش بتغني عن الفحص الفني."]
+    ] },
+  { slug: "engine-overheating", title: "الموتور سخن: تعمل إيه فورًا؟", desc: "خطوات الأمان عند ارتفاع حرارة المحرك وأسباب ارتفاعها الشائعة.",
+    body: [
+      ["p", "لو مؤشر الحرارة ارتفع أو ظهر بخار، الاستمرار في القيادة ممكن يتلف الموتور بالكامل."],
+      ["h", "اعمل كده"],
+      ["ul", ["اركن في مكان آمن بأسرع وقت وطفّي المحرك.", "شغّل فلاشر الطوارئ.", "ما تفتحش غطا الردياتير وهو سخن أبدًا، لأن الضغط والمياه المغلية خطر.", "استنى لحد ما المحرك يبرد تمامًا قبل ما تفحص مستوى المية.", "لو مفيش سبب واضح، اطلب ونش بدل ما تكمل."]],
+      ["h", "أسباب شائعة"],
+      ["ul", ["نقص مية الردياتير أو تسريب.", "عطل في المروحة أو الثرموستات.", "طلمبة مية ضعيفة أو ردياتير مسدود.", "حجز هواء في دورة التبريد بعد صيانة."]],
+      ["p", "حتى لو الحرارة نزلت، اعمل فحص لنظام التبريد، لأن الشكل المتكرر بيضر الجوان والرأس."]
+    ] },
+  { slug: "tyre-care", title: "العناية بالكاوتش: الضغط والتآكل والعمر", desc: "نصايح بسيطة تطوّل عمر الإطارات وتزود الأمان.",
+    body: [
+      ["h", "الضغط"],
+      ["p", "الضغط الموصى به مكتوب غالبًا على ملصق عند باب السواق أو في الكتيب. افحصه والكاوتش بارد، وكل فترة منتظمة. الضغط الناقص بيزود الاستهلاك والتآكل، والزايد بيقلل التماسك."],
+      ["h", "علامات التآكل"],
+      ["ul", ["تآكل في أطراف الكاوتش فقط: غالبًا ضغط ناقص.", "تآكل في المنتصف فقط: غالبًا ضغط زايد.", "تآكل في ناحية واحدة: مشكلة في ظبط الزوايا (الميزان) أو العفشة.", "شقوق أو انتفاخ في الجنب: غيّر الكاوتش فورًا."]],
+      ["h", "عادات تطوّل العمر"],
+      ["ul", ["بدّل أماكن الكاوتش بحسب توصية الشركة.", "اعمل ظبط زوايا بعد أي خبطة قوية أو تغيير مساعدين.", "راقب عمق الشَّريط، وغيّره قبل ما يبقى ناعم.", "شوف تاريخ التصنيع المطبوع على الجنب، لأن المطاط بيتقادم حتى لو ما استُهلكش."]]
+    ] },
+  { slug: "ac-not-cooling", title: "التكييف مش بيبرّد: الأسباب الشائعة", desc: "أسباب ضعف تبريد تكييف العربية وإيه اللي تقدر تفحصه بنفسك.",
+    body: [
+      ["p", "ضعف التبريد ممكن يكون من سبب بسيط زي فلتر مسدود، أو من عطل أكبر في الكمبروسر أو تسريب الغاز."],
+      ["h", "أسباب شائعة"],
+      ["ul", ["نقص غاز التكييف نتيجة تسريب في الوصلات.", "فلتر الكابينة (فلتر التكييف) متسخ ويقلل تدفق الهواء.", "مروحة الكوندنسر (الراديتر الأمامي) لا تعمل أو الكوندنسر متسخ.", "الكمبروسر أو الكلتش لا يشتغل.", "عطل كهربائي أو فيوز أو حساس."]],
+      ["h", "تقدر تجرّب"],
+      ["ul", ["غيّر فلتر الكابينة لو بقاله فترة.", "اتأكد إن مقدمة العربية قدام الكوندنسر نظيفة من الأتربة والأوراق.", "افتح التكييف وراقب إن كان الهوا ضعيف دايمًا أو بيبرّد وبعدين يسخن."]],
+      ["p", "إعادة تعبئة الغاز من غير تحديد سبب النقص بتحل المشكلة مؤقتًا بس. الأفضل فحص تسريب عند فني تكييف."]
+    ] }
+];
+const escH = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SITE_CSS = 'body{font:17px/1.9 system-ui,"Segoe UI",Tahoma,sans-serif;margin:0;background:#f6f7f9;color:#1b2430}main{max-width:760px;margin:0 auto;padding:20px 16px 56px}h1{font-size:28px;line-height:1.5}h2{font-size:20px;margin-top:28px}a{color:#0b5fd1}li{margin:4px 0}.cta{display:inline-block;background:#087451;color:#fff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:700;margin-top:18px}.list a{display:block;background:#fff;border:1px solid #dde3ea;border-radius:14px;padding:14px 16px;margin:10px 0;text-decoration:none;color:inherit}.list b{display:block;font-size:18px;color:#087451}.list span{color:#5a6675;font-size:15px}@media(prefers-color-scheme:dark){body{background:#12171d;color:#e6eaf0}a{color:#7db4ff}.list a{background:#1a222b;border-color:#2b3744}.list span{color:#a9b4c2}}';
+function pageShell(title, desc, canonical, inner, extraHead = "") {
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escH(title) + '</title><meta name="description" content="' + escH(desc) + '"><link rel="canonical" href="' + escH(canonical) + '"><meta property="og:title" content="' + escH(title) + '"><meta property="og:description" content="' + escH(desc) + '"><meta property="og:type" content="article"><meta property="og:locale" content="ar_EG">' + extraHead + '<style>' + SITE_CSS + '</style></head><body><main>' + inner + '</main></body></html>';
+}
+function guideCards() {
+  return GUIDES.map(g => '<a class="service" href="/guides/' + g.slug + '"><b>' + escH(g.title) + '</b><p>' + escH(g.desc) + '</p><span class="go">اقرأ ←</span></a>').join("");
+}
+function guidesIndex(origin) {
+  const inner = '<p><a href="/">← الرجوع لسكة</a></p><h1>دليل سكة لصيانة السيارات</h1><p>مقالات قصيرة وعملية بالعربي المصري عن صيانة العربية والأعطال الشائعة.</p><div class="list">' + GUIDES.map(g => '<a href="/guides/' + g.slug + '"><b>' + escH(g.title) + '</b><span>' + escH(g.desc) + '</span></a>').join("") + '</div>';
+  return pageShell("دليل سكة لصيانة السيارات", "مقالات عملية بالعربي المصري عن صيانة السيارات والأعطال الشائعة ونصايح الشراء.", origin + "/guides", inner);
+}
+function guidePage(g, origin) {
+  const parts = g.body.map(([t, v]) => t === "h" ? "<h2>" + escH(v) + "</h2>" : t === "p" ? "<p>" + escH(v) + "</p>" : "<ul>" + v.map(x => "<li>" + escH(x) + "</li>").join("") + "</ul>").join("");
+  const ld = { "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.desc, inLanguage: "ar-EG", mainEntityOfPage: origin + "/guides/" + g.slug, publisher: { "@type": "Organization", name: "سكة" } };
+  const inner = '<p><a href="/">سكة</a> / <a href="/guides">الدليل</a></p><h1>' + escH(g.title) + '</h1>' + parts + '<p style="font-size:14px;opacity:.8">المعلومات عامة وإرشادية، ومش بديل عن كتيب العربية أو فحص فني.</p><a class="cta" href="/#request">محتاج مساعدة؟ اطلب خدمة</a>';
+  return pageShell(g.title + " — سكة", g.desc, origin + "/guides/" + g.slug, inner, '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, "\\u003c") + '</script>');
+}
+function sitemapXml(origin) {
+  const urls = ["/", "/guides", "/privacy", ...GUIDES.map(g => "/guides/" + g.slug)];
+  return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => "<url><loc>" + origin + u + "</loc></url>").join("") + "</urlset>";
+}
+
+let sponsorsReady = false;
+async function ensureSponsors(db) {
+  if (sponsorsReady) return;
+  await db.prepare("CREATE TABLE IF NOT EXISTS sponsors (id TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT, description TEXT, phone TEXT, link TEXT, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)").run();
+  sponsorsReady = true;
+}
+function isAdmin(req, env) {
+  const expected = clean(env.ADMIN_TOKEN, 300);
+  const supplied = clean(req.headers.get("authorization"), 400).replace(/^Bearer\s+/i, "");
+  if (!expected || !supplied || expected.length !== supplied.length) return false;
+  const a = new TextEncoder().encode(expected), b = new TextEncoder().encode(supplied);
+  let diff = 0; for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+const normPhone = v => clean(v, 30).replace(/[^\d+]/g, "").replace(/^(\+?20|0020)/, "0");
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -330,11 +442,20 @@ export default {
 
     if (path === "/admin" || path === "/admin/") { if (req.method !== "GET") return reply({ error: "Method not allowed" }, 405); return new Response(ADMIN_HTML, { headers: headers({ "cache-control": "no-store" }) }); }
 
+    if (path === "/guides" && req.method === "GET") return new Response(guidesIndex(url.origin), { headers: headers({ "cache-control": "public, max-age=3600" }) });
+    if (path.startsWith("/guides/") && req.method === "GET") {
+      const g = GUIDES.find(x => x.slug === path.slice(8).replace(/\/$/, ""));
+      if (!g) return new Response("غير موجود", { status: 404, headers: headers() });
+      return new Response(guidePage(g, url.origin), { headers: headers({ "cache-control": "public, max-age=3600" }) });
+    }
+    if (path === "/sitemap.xml" && req.method === "GET") return new Response(sitemapXml(url.origin), { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
+    if (path === "/robots.txt" && req.method === "GET") return new Response("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: " + url.origin + "/sitemap.xml\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
+
     if (path === "/privacy" && req.method === "GET") return new Response(PRIVACY_HTML, { headers: headers({ "cache-control": "public, max-age=3600" }) });
 
     if (path === "/" || path === "/index.html") {
       if (req.method !== "GET") return reply({ error: "Method not allowed" }, 405);
-      return new Response(HTML, { headers: headers({ "cache-control": "public, max-age=300" }) });
+      return new Response(HTML.replace("<!--GUIDES-->", guideCards()), { headers: headers({ "cache-control": "public, max-age=300" }) });
     }
 
     if (!["GET", "POST", "PATCH"].includes(req.method)) return reply({ error: "Method not allowed" }, 405);
@@ -366,6 +487,43 @@ export default {
           return reply({ok:true});
         }
         return reply({error:"Method not allowed"},405);
+      }
+
+      if (path === "/api/sponsors" && req.method === "GET") {
+        try {
+          await ensureSponsors(env.DB);
+          const rs = await env.DB.prepare("SELECT id,name,category,description,phone,link FROM sponsors WHERE active=1 ORDER BY sort ASC, created_at DESC LIMIT 12").all();
+          return reply({ sponsors: rs.results || [] });
+        } catch (e) { console.log("sponsors", String(e)); return reply({ sponsors: [] }); }
+      }
+
+      if (path === "/api/admin/sponsors") {
+        if (!isAdmin(req, env)) return reply({ error: "غير مصرح" }, 401);
+        await ensureSponsors(env.DB);
+        if (req.method === "GET") {
+          const rs = await env.DB.prepare("SELECT id,name,category,description,phone,link,active,created_at FROM sponsors ORDER BY created_at DESC LIMIT 100").all();
+          return reply({ sponsors: rs.results || [] });
+        }
+        const b = await req.json().catch(() => null);
+        if (!b) return reply({ error: "بيانات غير صحيحة" }, 400);
+        if (req.method === "POST") {
+          const name = clean(b.name, 80), phone = b.phone ? normPhone(b.phone) : "", link = clean(b.link, 300);
+          if (!name) return reply({ error: "اكتب اسم المعلن." }, 400);
+          if (phone && !/^01[0125]\d{8}$/.test(phone)) return reply({ error: "رقم الموبايل غير صحيح." }, 400);
+          if (link && !httpsOnly(link)) return reply({ error: "الرابط لازم يبدأ بـ https://" }, 400);
+          if (!phone && !link) return reply({ error: "ضيف رقم موبايل أو رابط على الأقل." }, 400);
+          const id = crypto.randomUUID();
+          await env.DB.prepare("INSERT INTO sponsors (id,name,category,description,phone,link,active,sort,created_at) VALUES (?,?,?,?,?,?,1,0,?)").bind(id, name, clean(b.category, 40), clean(b.description, 200), phone, link, new Date().toISOString()).run();
+          return reply({ ok: true, id });
+        }
+        if (req.method === "PATCH") {
+          const id = clean(b.id, 80);
+          if (!id) return reply({ error: "معرّف غير صحيح" }, 400);
+          if (b.delete === true) { await env.DB.prepare("DELETE FROM sponsors WHERE id=?").bind(id).run(); return reply({ ok: true }); }
+          await env.DB.prepare("UPDATE sponsors SET active=? WHERE id=?").bind(b.active ? 1 : 0, id).run();
+          return reply({ ok: true });
+        }
+        return reply({ error: "Method not allowed" }, 405);
       }
 
       if (path === "/api/config" && req.method === "GET") return reply({ turnstile: env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : "" });
