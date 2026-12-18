@@ -66,3 +66,8 @@ WHERE make='Hyundai' AND model='Tucson' AND year_from=2020;
 من Cloudflare Workers > Settings > Variables and Secrets أضف Secret باسم `ADMIN_TOKEN` بقيمة طويلة عشوائية (32 حرفاً أو أكثر). افتح `https://YOUR-WORKER-DOMAIN/admin` وسجّل الدخول بالرمز. لا تضع الرمز في ملفات المشروع أو تشاركه مع العملاء. تعرض اللوحة الطلبات وإحصاءاتها وتتيح تحديث الحالات.
 
 إذا كانت قاعدة D1 قديمة ولا تحتوي عمود الحالة، نفّذ مرة واحدة: `ALTER TABLE service_requests ADD COLUMN status TEXT NOT NULL DEFAULT 'new';`
+
+### مزوّد الذكاء الاصطناعي (Secrets في Cloudflare)
+الخيار المجاني: GROQ_API_KEY من console.groq.com مع TAVILY_API_KEY من tavily.com. الموديل الافتراضي llama-3.3-70b-versatile ويمكن تغييره بمتغير GROQ_MODEL.
+الخيار البديل: GEMINI_API_KEY من aistudio.google.com/apikey.
+لو الاتنين موجودين يُستخدم Groq مع Tavily. لو مفتاح واحد فقط من (Groq, Tavily) موجود يُستخدم Gemini.

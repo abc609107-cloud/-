@@ -1,5 +1,5 @@
 // سكة — Cloudflare Worker
-// الإعداد: اربط D1 باسم DB، ثم أضف GEMINI_API_KEY كـ Secret.
+// الإعداد: اربط D1 باسم DB، ثم أضف مفاتيح الذكاء الاصطناعي كـ Secrets (انظر README-DEPLOY.txt).
 // لا تضع مفاتيح API داخل هذا الملف أو داخل واجهة المتصفح.
 
 const PER_VISITOR = 20;
@@ -185,6 +185,81 @@ if(token){el("login").style.display="none";el("app").style.display="block";load(
 })();
 </script></body></html>`;
 
+// ===== مزوّد الذكاء الاصطناعي =====
+// الخيار 1: Groq للنص + Tavily للبحث (GROQ_API_KEY و TAVILY_API_KEY). الخيار 2: Gemini (GEMINI_API_KEY).
+const aiEnabled = env => !!((env.GROQ_API_KEY && env.TAVILY_API_KEY) || env.GEMINI_API_KEY);
+const httpsOnly = u => typeof u === "string" && /^https:\/\//.test(u);
+async function runAI(env, o) {
+  return env.GROQ_API_KEY && env.TAVILY_API_KEY ? runGroq(env, o) : runGemini(env, o);
+}
+async function runGroq(env, o) {
+  let results = [];
+  if (o.search) {
+    try {
+      const t = await fetch("https://api.tavily.com/search", {
+        method: "POST", signal: AbortSignal.timeout(15000),
+        headers: { "content-type": "application/json", authorization: "Bearer " + env.TAVILY_API_KEY },
+        body: JSON.stringify({ query: o.query, search_depth: "basic", max_results: 5 })
+      });
+      const td = await t.json().catch(() => ({}));
+      if (t.ok) results = (td.results || []).filter(x => httpsOnly(x.url)).slice(0, 5);
+      else console.log("Tavily error", t.status, JSON.stringify(td).slice(0, 500));
+    } catch (e) { console.log("Tavily connection error", String(e)); }
+    if (!results.length && o.requireSources) return { error: "تعذر البحث في الويب حالياً. حاول لاحقاً.", status: 502 };
+  }
+  const ctx = results.length ? "\n\nنتائج بحث الويب (اعتمد عليها وقل لو لم تكفِ):\n" + results.map((x, i) => "[" + (i + 1) + "] " + clean(x.title, 120) + " - " + clean(x.content, 700)).join("\n") : "";
+  let r;
+  try {
+    r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST", signal: AbortSignal.timeout(o.timeoutMs || 30000),
+      headers: { "content-type": "application/json", authorization: "Bearer " + env.GROQ_API_KEY },
+      body: JSON.stringify({
+        model: clean(env.GROQ_MODEL || "llama-3.3-70b-versatile", 80),
+        messages: [{ role: "system", content: o.system }, { role: "user", content: o.prompt + ctx }],
+        temperature: o.temperature, max_tokens: o.maxTokens
+      })
+    });
+  } catch (e) {
+    console.log("Groq connection error", String(e));
+    return { error: e?.name === "TimeoutError" || e?.name === "AbortError" ? "استغرق الاتصال بالمساعد وقتاً أطول من اللازم. حاول مرة أخرى." : "تعذر الاتصال بخدمة المساعد. حاول لاحقاً.", status: 502 };
+  }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { console.log("Groq error", r.status, JSON.stringify(d).slice(0, 800)); return { error: r.status === 429 ? "فيه ضغط على المساعد دلوقتي، جرب بعد شوية." : "تعذر الحصول على رد من المساعد حالياً. حاول لاحقاً.", status: 502 }; }
+  const text = String(d.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  return { text, sources: results.map(x => ({ title: clean(x.title || x.url, 120), url: x.url })), searched: results.length > 0 };
+}
+async function runGemini(env, o) {
+  let model = clean(env.GEMINI_MODEL || "gemini-3.8-flash", 80), up, searched = !!o.search;
+  try {
+    const call = (m, search) => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(m) + ":generateContent", {
+      method: "POST", signal: AbortSignal.timeout(o.timeoutMs || 30000),
+      headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: o.system }] },
+        contents: [{ role: "user", parts: [{ text: o.prompt }] }],
+        ...(search ? { tools: [{ google_search: {} }] } : {}),
+        generationConfig: { temperature: o.temperature, maxOutputTokens: o.maxTokens }
+      })
+    });
+    up = await call(model, searched);
+    if (up.status === 404 && !env.GEMINI_MODEL) { model = "gemini-3.6-flash"; up = await call(model, searched); }
+    if ((up.status === 400 || up.status === 403) && searched && !o.requireSources) {
+      console.log("Search grounding rejected", up.status, (await up.clone().text()).slice(0, 600));
+      searched = false; up = await call(model, false);
+    }
+  } catch (e) {
+    console.log("Gemini connection error", String(e));
+    return { error: e?.name === "TimeoutError" || e?.name === "AbortError" ? "استغرق الاتصال بالمساعد وقتاً أطول من اللازم. حاول مرة أخرى." : "تعذر الاتصال بخدمة المساعد. حاول لاحقاً.", status: 502 };
+  }
+  const d = await up.json().catch(() => ({}));
+  if (!up.ok) { console.log("Gemini error", up.status, JSON.stringify(d).slice(0, 1200)); return { error: "تعذر الحصول على رد من المساعد حالياً. حاول لاحقاً.", status: 502 }; }
+  const cand = d.candidates?.[0];
+  const text = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("\n").trim();
+  const seen = new Set();
+  const sources = (cand?.groundingMetadata?.groundingChunks || []).map(c => c.web).filter(w => w && httpsOnly(w.uri) && !seen.has(w.uri) && seen.add(w.uri)).slice(0, 6).map(w => ({ title: clean(w.title || w.uri, 120), url: w.uri }));
+  return { text, sources, searched: searched && !!cand?.groundingMetadata };
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -294,15 +369,11 @@ export default {
       }
 
       if (path === "/api/ask" && req.method === "POST") {
-        if (!env.GEMINI_API_KEY) return reply({ error: "المساعد الذكي غير مفعّل حالياً. تواصل معنا عبر واتساب." }, 503);
+        if (!aiEnabled(env)) return reply({ error: "المساعد الذكي غير مفعّل حالياً. تواصل معنا عبر واتساب." }, 503);
         const b = await req.json().catch(() => null);
         const q = clean(b?.q, 800), car = clean(b?.car, 120);
         if (!q) return reply({ error: "اكتب وصف المشكلة أولاً." }, 400);
-        const visitor = await visitorKey(req);
-        const [personal, global] = await Promise.all([
-          takeLimit(env.DB, visitor, PER_VISITOR),
-          takeLimit(env.DB, "all", PER_DAY)
-        ]);
+        const [personal, global] = await Promise.all([takeLimit(env.DB, await visitorKey(req), PER_VISITOR), takeLimit(env.DB, "all", PER_DAY)]);
         if (!personal || !global) return reply({ error: "وصلت للحد المسموح من الأسئلة اليوم. حاول غداً أو تواصل معنا عبر واتساب." }, 429);
         const codes = [...new Set((q.match(/\b[PBCU][0-3][0-9A-F]{3}\b/gi) || []).map(c => c.toUpperCase()))].slice(0, 4);
         let dbNotes = "";
@@ -312,51 +383,19 @@ export default {
             dbNotes = (rs.results || []).map(r => r.code + ": " + r.title + " - " + r.symptoms).join("\n");
           } catch (e) { console.log("dtc lookup", String(e)); }
         }
-        const SYSTEM = "أنت مساعد ميكانيكا سيارات في مصر. أجب بالعربية المصرية الواضحة. ابدأ بتحديد هل القيادة آمنة أم لا، ثم اذكر الأسباب المحتملة والخطوات الآمنة التالية والتخصص المناسب. لا تجزم بالتشخيص ولا تخترع مواصفات أو أسعاراً. عند أعراض الفرامل أو التوجيه أو دخان أو رائحة وقود أو ارتفاع حرارة شديد، أعطِ تحذيراً واضحاً بالتوقف في مكان آمن وطلب فني/ونش. لا تطلب بيانات شخصية. لديك أداة بحث على الويب: استخدمها للمعلومات المتغيرة أو الخاصة بموديل محدد (مشاكل شائعة، نشرات استدعاء، أسعار قطع تقريبية في مصر) وفضّل المصادر الموثوقة، وقل بوضوح لو المعلومة غير مؤكدة أو لم تجدها. لو وردت بيانات من قاعدة سكة فاعتمد عليها كأساس وأكمل بالبحث.";
-        const prompt = "السيارة: " + (car || "غير محددة") + "\nالأعراض: " + q + (dbNotes ? "\nبيانات من قاعدة سكة:\n" + dbNotes : "");
-        let model = clean(env.GEMINI_MODEL || "gemini-3.8-flash", 80);
-        let upstream, searched = true;
-        try {
-          const call = (m, search) => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(m) + ":generateContent", {
-            method: "POST",
-            signal: AbortSignal.timeout(30000),
-            headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: SYSTEM }] },
-              contents: [{ role: "user", parts: [{ text: prompt }] }],
-              ...(search ? { tools: [{ google_search: {} }] } : {}),
-              generationConfig: { temperature: 0.3, maxOutputTokens: 1200 }
-            })
-          });
-          upstream = await call(model, true);
-          if (upstream.status === 404 && !env.GEMINI_MODEL) { model = "gemini-3.6-flash"; upstream = await call(model, true); }
-          if (upstream.status === 400 || upstream.status === 403) {
-            console.log("Search grounding rejected", upstream.status, (await upstream.clone().text()).slice(0, 600));
-            searched = false;
-            upstream = await call(model, false);
-          }
-        } catch (err) {
-          console.log("Gemini connection error", String(err));
-          if (err?.name === "TimeoutError" || err?.name === "AbortError") {
-            return reply({ error: "استغرق الاتصال بالمساعد وقتاً أطول من اللازم. حاول مرة أخرى." }, 504);
-          }
-          return reply({ error: "تعذر الاتصال بخدمة المساعد. تحقق من إعدادات Gemini وحاول لاحقاً." }, 502);
-        }
-        const data = await upstream.json().catch(() => ({}));
-        if (!upstream.ok) {
-          console.log("Gemini error", upstream.status, JSON.stringify(data).slice(0, 1200));
-          return reply({ error: "تعذر الحصول على رد من المساعد حالياً. حاول لاحقاً." }, 502);
-        }
-        const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("").trim();
-        if (!text) return reply({ error: "لم يصل رد واضح. حاول صياغة السؤال مرة أخرى." }, 502);
-        const gm = data.candidates?.[0]?.groundingMetadata;
-        const seen = new Set();
-        const sources = (gm?.groundingChunks || []).map(c => c.web).filter(w => w && /^https:\/\//.test(w.uri || "") && !seen.has(w.uri) && seen.add(w.uri)).slice(0, 5).map(w => ({ title: clean(w.title || w.uri, 120), url: w.uri }));
-        return reply({ text, sources, searched: searched && !!gm });
+        const r = await runAI(env, {
+          system: "أنت مساعد ميكانيكا سيارات في مصر. أجب بالعربية المصرية الواضحة. ابدأ بتحديد هل القيادة آمنة أم لا، ثم اذكر الأسباب المحتملة والخطوات الآمنة التالية والتخصص المناسب. لا تجزم بالتشخيص ولا تخترع مواصفات أو أسعاراً. عند أعراض الفرامل أو التوجيه أو دخان أو رائحة وقود أو ارتفاع حرارة شديد، أعطِ تحذيراً واضحاً بالتوقف في مكان آمن وطلب فني/ونش. لا تطلب بيانات شخصية. لديك أداة بحث على الويب: استخدمها للمعلومات المتغيرة أو الخاصة بموديل محدد (مشاكل شائعة، نشرات استدعاء، أسعار قطع تقريبية في مصر) وفضّل المصادر الموثوقة، وقل بوضوح لو المعلومة غير مؤكدة أو لم تجدها. لو وردت بيانات من قاعدة سكة فاعتمد عليها كأساس وأكمل بالبحث.",
+          prompt: "السيارة: " + (car || "غير محددة") + "\nالأعراض: " + q + (dbNotes ? "\nبيانات من قاعدة سكة:\n" + dbNotes : ""),
+          query: ((car ? car + " " : "") + q).slice(0, 300),
+          search: true, maxTokens: 1200, temperature: 0.3, timeoutMs: 30000
+        });
+        if (r.error) return reply({ error: r.error }, r.status);
+        if (!r.text) return reply({ error: "لم يصل رد واضح. حاول صياغة السؤال مرة أخرى." }, 502);
+        return reply({ text: r.text, sources: r.sources, searched: r.searched });
       }
 
       if (path === "/api/specs-search" && req.method === "POST") {
-        if (!env.GEMINI_API_KEY) return reply({ error: "المساعد الذكي غير مفعّل حالياً." }, 503);
+        if (!aiEnabled(env)) return reply({ error: "المساعد الذكي غير مفعّل حالياً." }, 503);
         const b = await req.json().catch(() => null);
         const make = clean(b?.make, 80), model = clean(b?.model, 100), engine = clean(b?.engine, 100), year = Number(b?.year);
         const kind = b?.kind === "maintenance" ? "maintenance" : "specs";
@@ -367,29 +406,16 @@ export default {
         const task = kind === "maintenance"
           ? "ابحث في الويب عن جدول الصيانة الدورية الموصى به من الشركة المصنعة لسيارة " + car + " (فواصل تغيير الزيت والفلاتر والسير والبوجيهات وزيت الفتيس والفرامل). اذكر البند وفاصله بالكيلومتر أو الشهور."
           : "ابحث في الويب عن المواصفات الفنية لسيارة " + car + " (سعة المحرك، القوة، العزم، ناقل الحركة، سعة خزان الوقود، نوع وسعة زيت المحرك، مقاس الكاوتش، الأبعاد، الوزن). فضّل بيانات سوق مصر أو الشرق الأوسط إن وُجدت.";
-        const system = "أنت مساعد بيانات سيارات. اعتمد فقط على نتائج البحث ولا تخترع أرقاماً. اكتب من 6 إلى 12 سطراً، كل سطر بالشكل: البند | القيمة. بدون مقدمة وبدون markdown. إذا اختلفت البيانات حسب الفئة أو السوق اذكر ذلك في القيمة. تجاهل أي بند لم تجد له مصدراً.";
-        let mdl = clean(env.GEMINI_MODEL || "gemini-3.8-flash", 80), up;
-        try {
-          const call = m => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(m) + ":generateContent", {
-            method: "POST", signal: AbortSignal.timeout(40000),
-            headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-            body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: task }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1, maxOutputTokens: 1500 } })
-          });
-          up = await call(mdl);
-          if (up.status === 404 && !env.GEMINI_MODEL) { mdl = "gemini-3.6-flash"; up = await call(mdl); }
-        } catch (err) {
-          console.log("specs-search connection error", String(err));
-          return reply({ error: "استغرق البحث وقتاً أطول من اللازم أو تعذر الاتصال. حاول لاحقاً." }, 504);
-        }
-        const d = await up.json().catch(() => ({}));
-        if (!up.ok) { console.log("specs-search error", up.status, JSON.stringify(d).slice(0, 800)); return reply({ error: "تعذر البحث حالياً. حاول لاحقاً." }, 502); }
-        const cand = d.candidates?.[0];
-        const text = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("\n");
-        const seen = new Set();
-        const sources = (cand?.groundingMetadata?.groundingChunks || []).map(c => c.web).filter(w => w && /^https:\/\//.test(w.uri || "") && !seen.has(w.uri) && seen.add(w.uri)).slice(0, 6).map(w => ({ title: clean(w.title || w.uri, 120), url: w.uri }));
-        const items = text.split("\n").map(l => l.replace(/^[\s*\-•\d.]+/, "").trim()).filter(l => l.includes("|")).map(l => { const [k, ...v] = l.split("|"); return { label: clean(k.replace(/\*+/g, ""), 80), value: clean(v.join("|").replace(/\*+/g, ""), 220) }; }).filter(x => x.label && x.value).slice(0, 14);
-        if (!items.length || !sources.length) return reply({ error: "ماقدرتش ألاقي بيانات موثقة بمصادر لهذه السيارة." }, 404);
-        return reply({ items, sources });
+        const r = await runAI(env, {
+          system: "أنت مساعد بيانات سيارات. اعتمد فقط على نتائج البحث ولا تخترع أرقاماً. اكتب من 6 إلى 12 سطراً، كل سطر بالشكل: البند | القيمة. بدون مقدمة وبدون markdown. إذا اختلفت البيانات حسب الفئة أو السوق اذكر ذلك في القيمة. تجاهل أي بند لم تجد له مصدراً.",
+          prompt: task,
+          query: car + (kind === "maintenance" ? " maintenance schedule service intervals" : " specifications engine power torque oil capacity tyre size"),
+          search: true, requireSources: true, maxTokens: 1500, temperature: 0.1, timeoutMs: 40000
+        });
+        if (r.error) return reply({ error: r.error }, r.status);
+        const items = (r.text || "").split("\n").map(l => l.replace(/^[\s*\-•\d.]+/, "").trim()).filter(l => l.includes("|")).map(l => { const [k, ...v] = l.split("|"); return { label: clean(k.replace(/\*+/g, ""), 80), value: clean(v.join("|").replace(/\*+/g, ""), 220) }; }).filter(x => x.label && x.value).slice(0, 14);
+        if (!items.length || !r.sources.length) return reply({ error: "ماقدرتش ألاقي بيانات موثقة بمصادر لهذه السيارة." }, 404);
+        return reply({ items, sources: r.sources });
       }
 
       return reply({ error: "المسار غير موجود" }, 404);
