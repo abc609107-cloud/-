@@ -459,6 +459,7 @@ export default {
       return new Response(guidePage(g, url.origin), { headers: headers({ "cache-control": "public, max-age=3600" }) });
     }
     if (path === "/sitemap.xml" && req.method === "GET") return new Response(sitemapXml(url.origin), { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
+    if (path === "/google43844c969d9bdca9.html" && req.method === "GET") return new Response("google-site-verification: google43844c969d9bdca9.html", { headers: { "content-type": "text/html; charset=utf-8" } });
     if (path === "/robots.txt" && req.method === "GET") return new Response("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: " + url.origin + "/sitemap.xml\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
 
     if (path === "/privacy" && req.method === "GET") return new Response(PRIVACY_HTML, { headers: headers({ "cache-control": "public, max-age=3600" }) });
