@@ -6,6 +6,7 @@ const PER_VISITOR = 5; // أسئلة/عمليات ذكاء اصطناعي لكل
 const PER_DAY = 30; // إجمالي عمليات الذكاء الاصطناعي في اليوم (يحمي حصة Tavily المجانية)
 const PER_REQUESTS = 5; // طلبات صيانة لكل زائر في اليوم
 const WA = "201067816535";
+const SW_JS = 'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:"window"}).then(cs=>{for(const c of cs){if("focus" in c){c.navigate("/#garage");return c.focus()}}return self.clients.openWindow("/#garage")}))});';
 // لو الكتالوج مفيهوش محركات لموديل معين، بنعرض سعات شائعة ليختار منها الزائر أقرب واحدة (مش بيانات مؤكدة للموديل).
 const GENERIC_ENGINES = ["1.0 لتر","1.2 لتر","1.3 لتر","1.4 لتر","1.5 لتر","1.6 لتر","1.8 لتر","2.0 لتر","2.4 لتر","2.5 لتر","3.0 لتر أو أكتر","ديزل","هايبرد","كهرباء"];
 const LOGO_SVG = '<svg class="logo" viewBox="0 0 48 48" width="38" height="38" role="img" aria-label="سكة"><rect width="48" height="48" rx="12" fill="#0b6b4f"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#0b6b4f" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4.5"/><circle cx="27" cy="11" r="4.5" fill="#d8f36a"/></svg>';
@@ -110,7 +111,7 @@ footer{margin-top:36px;background:#142820;color:#dce9e2;padding:30px 0}.foot{dis
 
 
 <section id="garage"><div class="section-title"><div><span class="eyebrow">جراجي</span><h2>تذكيرات ومصاريف العربية</h2></div><p>البيانات محفوظة على جهازك فقط، ولو مسحت بيانات المتصفح هتتمسح.</p></div><div class="grid2">
-<div class="card"><h3 style="margin-top:0">التذكيرات</h3><form class="glog" data-k="rem"><label>إيه؟<input required maxlength="80" placeholder="تجديد الرخصة"></label><label>إمتى؟<input type="date" required></label><button class="btn" type="submit">ضيف تذكير</button></form><div class="gtools" id="g-rem"></div><p class="hint">التذكير بيظهر لما تفتح الموقع، ومفيش إشعارات.</p></div>
+<div class="card"><h3 style="margin-top:0">التذكيرات</h3><form class="glog" data-k="rem"><label>إيه؟<input required maxlength="80" placeholder="تجديد الرخصة"></label><label>إمتى؟<input type="date" required></label><button class="btn" type="submit">ضيف تذكير</button></form><div class="gtools" id="g-rem"></div><div class="form-actions"><button class="btn secondary" id="nBtn" type="button">فعّل الإشعارات</button><span id="nStatus" class="status" role="status"></span></div><p class="hint">الإشعارات بتظهر لما الموقع يكون مفتوح (حتى في تبويب في الخلفية)، وبتنبّهك قبل الميعاد بيوم وفي يومه. مش هتوصلك والموقع مقفول. التذكيرات متخزنة في متصفحك أنت بس.</p></div>
 <div class="card"><h3 style="margin-top:0">الصيانة والمصاريف</h3><form class="glog" data-k="exp"><label>إيه؟<input required maxlength="80" placeholder="تغيير زيت"></label><label>التكلفة بالجنيه<input type="number" min="0" required></label><button class="btn" type="submit">ضيف مصروف</button></form><div class="gtools" id="g-exp"></div><p id="g-total"></p></div></div></section>
 
 <section id="emergency"><div class="section-title"><div><span class="eyebrow">طوارئ</span><h2>أرقام وخدمات قريبة منك</h2></div></div><div class="grid2">
@@ -169,8 +170,17 @@ document.querySelectorAll("nav a").forEach(a=>a.addEventListener("click",()=>{do
 loadMakes();
 const gnum=x=>Math.round(x).toLocaleString("ar-EG");let gdb={rem:[],exp:[]};try{gdb=Object.assign(gdb,JSON.parse(localStorage.getItem("sekka-garage")||"{}"))}catch(e){}
 function gdraw(){["rem","exp"].forEach(k=>{$("g-"+k).replaceChildren(...gdb[k].map((r,i)=>{const d=document.createElement("div");d.className="grow";const t=document.createElement("span");let x=r[0]+" · ";if(k==="rem"){const n=Math.round((new Date(r[1]+"T00:00")-new Date().setHours(0,0,0,0))/864e5);x+=n<0?"فات ميعاده":n===0?"النهارده":"باقي "+gnum(n)+" يوم"}else x+=gnum(r[1])+" جنيه";t.textContent=x;const b=document.createElement("button");b.textContent="امسح";b.onclick=()=>{gdb[k].splice(i,1);gsave()};d.append(t,b);return d}))});$("g-total").textContent="الإجمالي: "+gnum(gdb.exp.reduce((a,r)=>a+(+r[1]||0),0))+" جنيه"}
-function gsave(){try{localStorage.setItem("sekka-garage",JSON.stringify(gdb))}catch(e){}gdraw()}
+function gsave(){try{localStorage.setItem("sekka-garage",JSON.stringify(gdb))}catch(e){}gdraw();nCheck()}
 document.querySelectorAll("form.glog").forEach(f=>f.addEventListener("submit",e=>{e.preventDefault();const i=f.querySelectorAll("input");gdb[f.dataset.k].push([i[0].value.trim(),i[1].value]);f.reset();gsave()}));gdraw();
+const NK="sekka-notified";let nsent={};try{nsent=JSON.parse(localStorage.getItem(NK)||"{}")}catch(e){}
+const nSupported=()=>"Notification" in window;
+const nOn=()=>nSupported()&&Notification.permission==="granted"&&localStorage.getItem("sekka-notif")==="1";
+async function nShow(title,body,tag){try{if("serviceWorker" in navigator){const r=await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,{body:body,tag:tag,icon:"/logo.svg",lang:"ar",dir:"rtl"});return}}new Notification(title,{body:body,tag:tag,icon:"/logo.svg",dir:"rtl"})}catch(e){}}
+function nCheck(){if(!nOn())return;const t0=new Date().setHours(0,0,0,0),today=new Date().toLocaleDateString("en-CA");let ch=false;if(Object.keys(nsent).length>300)nsent={};gdb.rem.forEach(r=>{const n=Math.round((new Date(r[1]+"T00:00")-t0)/864e5);if(n>1)return;const key=r[0]+"|"+r[1]+"|"+(n<0?"late":today);if(nsent[key])return;nsent[key]=1;ch=true;nShow("تذكير من سكة",r[0]+" — "+(n<0?"فات ميعاده":n===0?"النهارده":"بكرة"),key)});if(ch)try{localStorage.setItem(NK,JSON.stringify(nsent))}catch(e){}}
+function nUI(){const b=$("nBtn");if(!nSupported()){b.hidden=true;$("nStatus").textContent="المتصفح ده مبيدعمش الإشعارات.";return}if(Notification.permission==="denied"){b.hidden=true;$("nStatus").textContent="الإشعارات محظورة. فعّلها من إعدادات الموقع في المتصفح.";return}b.textContent=nOn()?"وقّف الإشعارات":"فعّل الإشعارات";$("nStatus").textContent=nOn()?"الإشعارات شغالة":""}
+async function nReg(){try{if("serviceWorker" in navigator){await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready}}catch(e){}}
+$("nBtn").addEventListener("click",async()=>{if(nOn()){localStorage.setItem("sekka-notif","0");nUI();return}try{const p=await Notification.requestPermission();if(p==="granted"){localStorage.setItem("sekka-notif","1");await nReg();nUI();nShow("سكة","الإشعارات اشتغلت. هننبّهك بمواعيد تذكيراتك.","sekka-test");nCheck()}else nUI()}catch(e){nUI()}});
+nUI();if(nOn()){nReg().then(nCheck);setInterval(nCheck,18e5)}
 function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزين تقريباً: "+gnum(v("g-km")*v("g-l100")/100*v("g-pr"))+" جنيه";const y=v("g-yr")||1;$("g-inst").textContent="القسط تقريباً: "+gnum(v("g-am")*(1+v("g-ir")/100*y)/(y*12))+" جنيه في الشهر"}
 ["g-km","g-l100","g-pr","g-am","g-ir","g-yr"].forEach(i=>$(i).addEventListener("input",gcalc));gcalc();
 </script>
@@ -242,6 +252,7 @@ const PRIVACY_HTML = String.raw`<!doctype html>
 <li><b>طلب الصيانة:</b> الاسم، رقم الموبايل، بيانات السيارة، المكان ووصف المشكلة. بتتحفظ في قاعدة بيانات سكة عشان نتواصل معاك أو مع ورشة مناسبة.</li>
 <li><b>حدود الاستخدام:</b> بنحسب عدد المحاولات اليومية لكل زائر باستخدام بصمة مشفّرة (SHA-256) من عنوان الـ IP، ومش بنخزن الـ IP نفسه.</li>
 <li><b>جراجي (التذكيرات والمصاريف):</b> بتتخزن في متصفحك أنت بس، ومبتتبعتش لسكة.</li>
+<li>الإشعارات (اختيارية) بتشتغل محليًا في متصفحك، ومبتبعتش بيانات لسكة.</li>
 <li>مفيش حسابات ولا كوكيز إعلانات في الموقع.</li>
 </ul>
 <h2>المساعد الذكي والبحث من الويب</h2>
@@ -531,6 +542,7 @@ export default {
     if (path === "/admin" || path === "/admin/") { if (req.method !== "GET") return reply({ error: "Method not allowed" }, 405); return new Response(ADMIN_HTML, { headers: headers({ "cache-control": "no-store" }) }); }
 
     if ((path === "/favicon.svg" || path === "/logo.svg") && req.method === "GET") return new Response(LOGO_SVG.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '), { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });
+    if (path === "/sw.js" && req.method === "GET") return new Response(SW_JS, { headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-cache" } });
     if (path === "/guides" && req.method === "GET") return new Response(guidesIndex(url.origin), { headers: headers({ "cache-control": "public, max-age=3600" }) });
     if (path.startsWith("/guides/") && req.method === "GET") {
       const g = GUIDES.find(x => x.slug === path.slice(8).replace(/\/$/, ""));
