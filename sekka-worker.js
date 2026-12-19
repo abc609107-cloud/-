@@ -6,6 +6,8 @@ const PER_VISITOR = 5; // أسئلة/عمليات ذكاء اصطناعي لكل
 const PER_DAY = 30; // إجمالي عمليات الذكاء الاصطناعي في اليوم (يحمي حصة Tavily المجانية)
 const PER_REQUESTS = 5; // طلبات صيانة لكل زائر في اليوم
 const WA = "201067816535";
+// لو الكتالوج مفيهوش محركات لموديل معين، بنعرض سعات شائعة ليختار منها الزائر أقرب واحدة (مش بيانات مؤكدة للموديل).
+const GENERIC_ENGINES = ["1.0 لتر","1.2 لتر","1.3 لتر","1.4 لتر","1.5 لتر","1.6 لتر","1.8 لتر","2.0 لتر","2.4 لتر","2.5 لتر","3.0 لتر أو أكتر","ديزل","هايبرد","كهرباء"];
 const LOGO_SVG = '<svg class="logo" viewBox="0 0 48 48" width="38" height="38" role="img" aria-label="سكة"><rect width="48" height="48" rx="12" fill="#0b6b4f"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#0b6b4f" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4.5"/><circle cx="27" cy="11" r="4.5" fill="#d8f36a"/></svg>';
 
 const HTML = String.raw`<!doctype html>
@@ -97,7 +99,7 @@ footer{margin-top:36px;background:#142820;color:#dce9e2;padding:30px 0}.foot{dis
 <label>الماركة<select id="make" required><option value="">جارٍ تحميل الماركات...</option></select></label>
 <label>الموديل<select id="model" required disabled><option value="">اختر الماركة أولاً</option></select></label>
 <label>سنة الصنع<select id="year" required disabled><option value="">اختر الموديل أولاً</option></select></label>
-<label>المحرك / الفئة<select id="engine" disabled><option value="">اختر السنة أولاً</option></select></label>
+<label>المحرك / الفئة<select id="engine" disabled><option value="">اختر السنة أولاً</option></select><span class="hint">اختار أقرب سعة محرك لعربيتك، أو سيبها غير محدد لو مش متأكد.</span></label>
 <label class="wide">بحث سريع (اختياري)<input id="catalogSearch" placeholder="مثال: Hyundai Tucson أو توسان"></label>
 </div><div class="form-actions"><button class="btn" type="submit">اعرض بيانات السيارة</button><span id="catalogStatus" class="status" role="status"></span></div></form><div id="vehicleResult" class="results" aria-live="polite"></div><div id="vehicleDetails" class="results" aria-live="polite"></div><p class="hint">المواصفات والصيانة والأعطال تظهر عند توفر سجل موثق للسيارة والسوق. المعلومات غير المتاحة لن يتم تخمينها.</p></div></section>
 
@@ -644,6 +646,7 @@ export default {
         if (!row) return reply({ engines: ["غير محدد"] });
         let engines = ["غير محدد"];
         try { engines = [...new Set(["غير محدد", ...JSON.parse(row.engine_options || "[]")])]; } catch {}
+        if (engines.length < 2) engines = ["غير محدد", ...GENERIC_ENGINES];
         return reply({ engines }, 200, { "cache-control": "public, max-age=300" });
       }
 
