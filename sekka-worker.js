@@ -108,6 +108,13 @@ footer{background-color:#142820;background-image:linear-gradient(160deg,#142820,
 :root[data-theme=dark] .notice{background:#3a3010;color:#f1e2a5;border-color:#5b4b18}
 @media(max-width:760px){.statstrip{grid-template-columns:1fr 1fr}}@media(min-width:761px){nav{gap:3px}nav a{padding:7px 8px;font-size:13.5px}}
 @media(prefers-reduced-motion:no-preference){.hero>div,.hero-card{animation:rise .7s both}.hero-card{animation-delay:.12s}@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}}
+
+/* Larger, clearer navigation search control on touch screens. */
+nav a.search-nav{width:auto;min-width:66px;height:42px;padding:0 12px;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:22px;background:var(--card);font-size:14px;font-weight:800;color:var(--green)}
+nav a.search-nav:first-letter{font-size:22px}
+nav a.search-nav span{font-size:13px}
+#langBtn{min-width:48px;height:42px;font-size:14px!important;padding:0 12px!important;cursor:pointer;touch-action:manipulation}
+@media(max-width:700px){nav{gap:8px;padding:9px 0}nav a.search-nav{min-width:76px;height:46px;padding:0 14px;font-size:15px}nav a.search-nav span{font-size:14px}#langBtn{min-width:54px;height:46px;font-size:15px!important}}
 </style>
 </head>
 <body>
@@ -354,11 +361,28 @@ function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزي
   while((n=walker.nextNode())){if(!n.nodeValue.trim())continue;const raw=n.__sekkaOriginal??n.nodeValue;if(!n.__sekkaOriginal)n.__sekkaOriginal=raw;const key=raw.trim();const next=lang==="en"&&dict[key]?raw.replace(key,dict[key]):raw;if(n.nodeValue!==next)n.nodeValue=next;}
   root.querySelectorAll("input,textarea,button,a,select").forEach(el=>attrs.forEach(a=>{const raw=el.getAttribute(a);if(!raw)return;if(!el.dataset["sekka"+a])el.dataset["sekka"+a]=raw;const original=el.dataset["sekka"+a];const next=lang==="en"&&dict[original]?dict[original]:original;if(el.getAttribute(a)!==next)el.setAttribute(a,next)}));
  }
- function set(lang){const en=lang==="en";document.documentElement.lang=en?"en":"ar";document.documentElement.dir=en?"ltr":"rtl";document.documentElement.dataset.lang=lang;try{localStorage.setItem("sekka-lang",lang)}catch(e){}translate(document.body,lang);const b=document.getElementById("langBtn");if(b)b.textContent=en?"عربي":"EN";}
+ function set(lang){
+  const next=lang==="en"?"en":"ar",en=next==="en";
+  document.documentElement.lang=next;document.documentElement.dir=en?"ltr":"rtl";document.documentElement.dataset.lang=next;
+  try{localStorage.setItem("sekka-lang",next)}catch(e){}
+  translate(document.body,next);
+  const b=document.getElementById("langBtn");if(b){b.textContent=en?"عربي":"EN";b.setAttribute("aria-label",en?"Switch to Arabic":"Switch to English");}
+ }
  const initial=(()=>{try{return localStorage.getItem("sekka-lang")==="en"?"en":"ar"}catch(e){return "ar"}})();
  set(initial);
- const b=document.getElementById("langBtn");if(b)b.addEventListener("click",()=>set(document.documentElement.lang==="ar"?"en":"ar"));
- const observer=new MutationObserver(()=>{if(document.documentElement.lang==="en")translate(document.body,"en")});observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+ // Delegate the click so the language control remains functional after page fragments update.
+ document.addEventListener("click",function(ev){
+  const b=ev.target&&ev.target.closest?ev.target.closest("#langBtn"):null;
+  if(!b)return;ev.preventDefault();ev.stopPropagation();
+  set(document.documentElement.lang==="ar"?"en":"ar");
+ },true);
+ let translateTimer=0;
+ const observer=new MutationObserver(function(records){
+  if(document.documentElement.lang!=="en"||translateTimer)return;
+  if(!records.some(r=>r.addedNodes&&r.addedNodes.length))return;
+  translateTimer=setTimeout(function(){translateTimer=0;if(document.documentElement.lang==="en")translate(document.body,"en")},160);
+ });
+ observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>`;
@@ -397,7 +421,7 @@ function buildPage(path) {
     })()
   };
   const body = cfg.parts.map(id => blocks[id] != null ? blocks[id] : sec(id)).join("\n");
-  const nav = '<nav aria-label="التنقل">' + NAV.map(([h, t]) => '<a href="' + h + '"' + (h === path ? ' class="active"' : "") + ">" + t + "</a>").join("") + '<a class="themebtn" href="/search" aria-label="بحث" style="display:grid;place-items:center;text-decoration:none">&#9906;</a><button type="button" class="themebtn" id="langBtn" aria-label="Switch language" title="العربية / English" style="width:auto;padding:0 10px;border-radius:20px;font-size:12px;font-weight:800">EN</button><button type="button" class="themebtn" id="themeBtn" aria-label="تبديل الوضع الداكن والفاتح">◐</button><a href="/request" class="cta' + (path === "/request" ? " active" : "") + '">اطلب خدمة</a></nav>';
+  const nav = '<nav aria-label="التنقل">' + NAV.map(([h, t]) => '<a href="' + h + '"' + (h === path ? ' class="active"' : "") + ">" + t + "</a>").join("") + '<a class="themebtn search-nav" href="/search" aria-label="بحث" title="بحث" style="display:grid;place-items:center;text-decoration:none">&#9906;<span>بحث</span></a><button type="button" class="themebtn" id="langBtn" aria-label="Switch language" title="العربية / English" style="width:auto;padding:0 10px;border-radius:20px;font-size:12px;font-weight:800">EN</button><button type="button" class="themebtn" id="themeBtn" aria-label="تبديل الوضع الداكن والفاتح">◐</button><a href="/request" class="cta' + (path === "/request" ? " active" : "") + '">اطلب خدمة</a></nav>';
   let head = HTML.slice(0, mainAt).replace(/<nav aria-label="التنقل">[\s\S]*?<\/nav>/, nav);
   if (cfg.title) {
     head = head.replace(/<title>[\s\S]*?<\/title>/, "<title>" + cfg.title + " | سكة</title>").replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + cfg.desc + '">');
