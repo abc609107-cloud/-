@@ -573,7 +573,13 @@ function adminTranslate(lang){
 var adminInitial="ar";try{adminInitial=localStorage.getItem("sekka-lang")==="en"?"en":"ar"}catch(e){}
 adminTranslate(adminInitial);
 el("adminLang").onclick=function(){adminTranslate(document.documentElement.lang==="ar"?"en":"ar")};
-var adminObserver=new MutationObserver(function(){if(document.documentElement.lang==="en")adminTranslate("en")});adminObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+// Debounce dynamic translations to avoid rescanning the entire dashboard for every DOM mutation.
+var adminTranslateTimer=0;
+var adminObserver=new MutationObserver(function(){
+ if(document.documentElement.lang!=="en"||adminTranslateTimer)return;
+ adminTranslateTimer=setTimeout(function(){adminTranslateTimer=0;if(document.documentElement.lang==="en")adminTranslate("en")},180);
+});
+adminObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script></body></html>`;
 
