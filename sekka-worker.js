@@ -606,7 +606,7 @@ function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزي
  const attrs=["placeholder","aria-label","title"];
  function translate(root,lang){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
-  while((n=walker.nextNode())){if(!n.nodeValue.trim())continue;const raw=n.__sekkaOriginal??n.nodeValue;if(!n.__sekkaOriginal)n.__sekkaOriginal=raw;const key=raw.trim();const next=lang==="en"&&dict[key]?raw.replace(key,dict[key]):raw;if(n.nodeValue!==next)n.nodeValue=next;}
+  while((n=walker.nextNode())){if(!n.nodeValue.trim())continue;if(n.parentElement&&n.parentElement.closest("#langBtn"))continue;const raw=n.__sekkaOriginal??n.nodeValue;if(!n.__sekkaOriginal)n.__sekkaOriginal=raw;const key=raw.trim();const next=lang==="en"&&dict[key]?raw.replace(key,dict[key]):raw;if(n.nodeValue!==next)n.nodeValue=next;}
   root.querySelectorAll("input,textarea,button,a,select").forEach(el=>attrs.forEach(a=>{const raw=el.getAttribute(a);if(!raw)return;if(!el.dataset["sekka"+a])el.dataset["sekka"+a]=raw;const original=el.dataset["sekka"+a];const next=lang==="en"&&dict[original]?dict[original]:original;if(el.getAttribute(a)!==next)el.setAttribute(a,next)}));
  }
  function set(lang){
@@ -614,19 +614,19 @@ function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزي
   document.documentElement.lang=next;document.documentElement.dir=en?"ltr":"rtl";document.documentElement.dataset.lang=next;
   try{localStorage.setItem("sekka-lang",next)}catch(e){}
   translate(document.body,next);
-  const b=document.getElementById("langBtn");if(b){b.textContent=en?"AR":"EN";b.setAttribute("aria-label",en?"Switch to Arabic":"Switch to English");b.setAttribute("title",en?"Switch language to Arabic":"Switch language to English");b.setAttribute("aria-pressed",en?"true":"false");}
+  const b=document.getElementById("langBtn");if(b){b.textContent=en?"عربي":"EN";b.setAttribute("aria-label",en?"التبديل إلى العربية":"Switch to English");b.setAttribute("title",en?"Switch language to Arabic":"Switch language to English");b.setAttribute("aria-pressed",en?"true":"false");}
  }
  window.sekkaToggleLanguage=function(){set(document.documentElement.lang==="ar"?"en":"ar");return false;};
  // Delegated capture handler survives header re-rendering and prevents other
  // navigation handlers from swallowing the language-button click.
  if(!document.documentElement.dataset.sekkaLanguageDelegated){
   document.documentElement.dataset.sekkaLanguageDelegated="1";
-  document.addEventListener("click",function(event){
+  window.addEventListener("click",function(event){
    const target=event.target;
    const button=target&&target.closest?target.closest("#langBtn"):null;
    if(!button)return;
    event.preventDefault();
-   event.stopPropagation();
+   event.stopImmediatePropagation();
    const current=document.documentElement.lang==="en"?"en":"ar";
    set(current==="ar"?"en":"ar");
   },true);
