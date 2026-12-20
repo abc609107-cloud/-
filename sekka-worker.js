@@ -9,13 +9,38 @@ const WA = "201067816535";
 const SW_JS = 'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:"window"}).then(cs=>{for(const c of cs){if("focus" in c){c.navigate("/#garage");return c.focus()}}return self.clients.openWindow("/#garage")}))});';
 // لو الكتالوج مفيهوش محركات لموديل معين، بنعرض سعات شائعة ليختار منها الزائر أقرب واحدة (مش بيانات مؤكدة للموديل).
 const GENERIC_ENGINES = ["1.0 لتر","1.2 لتر","1.3 لتر","1.4 لتر","1.5 لتر","1.6 لتر","1.8 لتر","2.0 لتر","2.4 لتر","2.5 لتر","3.0 لتر أو أكتر","ديزل","هايبرد","كهرباء"];
+const DTC_SEED = [["P0011", "توقيت عمود الكامات متقدم (بنك 1)", "Camshaft Position A - Timing Over-Advanced (Bank 1)", "المحرك", "متوسط"], ["P0016", "عدم توافق عمود الكرنك مع عمود الكامات", "Crankshaft/Camshaft Position Correlation (Bank 1 Sensor A)", "المحرك", "عالي"], ["P0087", "ضغط سكة الوقود منخفض", "Fuel Rail/System Pressure - Too Low", "الوقود", "عالي"], ["P0100", "دائرة حساس تدفق الهواء MAF", "Mass or Volume Air Flow Circuit", "الحساسات", "متوسط"], ["P0101", "أداء حساس تدفق الهواء MAF خارج النطاق", "Mass or Volume Air Flow Circuit Range/Performance", "الحساسات", "متوسط"], ["P0102", "إشارة حساس MAF منخفضة", "Mass or Volume Air Flow Circuit Low Input", "الحساسات", "متوسط"], ["P0103", "إشارة حساس MAF عالية", "Mass or Volume Air Flow Circuit High Input", "الحساسات", "متوسط"], ["P0110", "دائرة حساس حرارة هواء السحب", "Intake Air Temperature Circuit", "الحساسات", "منخفض"], ["P0113", "إشارة حساس حرارة هواء السحب عالية", "Intake Air Temperature Circuit High Input", "الحساسات", "منخفض"], ["P0115", "دائرة حساس حرارة مياه التبريد", "Engine Coolant Temperature Circuit", "التبريد", "متوسط"], ["P0117", "إشارة حساس حرارة المياه منخفضة", "Engine Coolant Temperature Circuit Low Input", "التبريد", "متوسط"], ["P0118", "إشارة حساس حرارة المياه عالية", "Engine Coolant Temperature Circuit High Input", "التبريد", "متوسط"], ["P0120", "دائرة حساس وضع الدواسة/الخانق", "Throttle/Pedal Position Sensor/Switch A Circuit", "الحساسات", "متوسط"], ["P0128", "ترموستات المياه - حرارة أقل من المعتاد", "Coolant Thermostat (Coolant Temperature Below Thermostat Regulating Temperature)", "التبريد", "متوسط"], ["P0130", "دائرة حساس الأكسجين (بنك 1 حساس 1)", "O2 Sensor Circuit (Bank 1 Sensor 1)", "العادم", "متوسط"], ["P0133", "استجابة بطيئة لحساس الأكسجين (بنك 1 حساس 1)", "O2 Sensor Circuit Slow Response (Bank 1 Sensor 1)", "العادم", "متوسط"], ["P0135", "سخان حساس الأكسجين (بنك 1 حساس 1)", "O2 Sensor Heater Circuit (Bank 1 Sensor 1)", "العادم", "متوسط"], ["P0171", "خليط الوقود فقير (بنك 1)", "System Too Lean (Bank 1)", "الوقود", "متوسط"], ["P0172", "خليط الوقود غني (بنك 1)", "System Too Rich (Bank 1)", "الوقود", "متوسط"], ["P0174", "خليط الوقود فقير (بنك 2)", "System Too Lean (Bank 2)", "الوقود", "متوسط"], ["P0175", "خليط الوقود غني (بنك 2)", "System Too Rich (Bank 2)", "الوقود", "متوسط"], ["P0200", "دائرة البخاخات", "Injector Circuit", "الوقود", "متوسط"], ["P0217", "سخونة زائدة في المحرك", "Engine Coolant Over Temperature Condition", "التبريد", "عالي"], ["P0230", "دائرة التحكم الأساسية في طلمبة البنزين", "Fuel Pump Primary Circuit", "الوقود", "عالي"], ["P0234", "ضغط الشاحن التوربيني أعلى من المطلوب", "Turbocharger/Supercharger Overboost Condition", "الشاحن", "عالي"], ["P0299", "ضغط الشاحن التوربيني أقل من المطلوب", "Turbocharger/Supercharger Underboost", "الشاحن", "متوسط"], ["P0300", "حرق غير منتظم / مسفاير عشوائي", "Random/Multiple Cylinder Misfire Detected", "الإشعال", "عالي"], ["P0301", "مسفاير في السلندر 1", "Cylinder 1 Misfire Detected", "الإشعال", "عالي"], ["P0302", "مسفاير في السلندر 2", "Cylinder 2 Misfire Detected", "الإشعال", "عالي"], ["P0303", "مسفاير في السلندر 3", "Cylinder 3 Misfire Detected", "الإشعال", "عالي"], ["P0304", "مسفاير في السلندر 4", "Cylinder 4 Misfire Detected", "الإشعال", "عالي"], ["P0325", "دائرة حساس الدقة (Knock)", "Knock Sensor 1 Circuit (Bank 1)", "الحساسات", "متوسط"], ["P0335", "دائرة حساس عمود الكرنك", "Crankshaft Position Sensor A Circuit", "الحساسات", "عالي"], ["P0340", "دائرة حساس عمود الكامات", "Camshaft Position Sensor A Circuit (Bank 1)", "الحساسات", "عالي"], ["P0401", "تدفق غاز EGR غير كافٍ", "Exhaust Gas Recirculation Flow Insufficient Detected", "العادم", "متوسط"], ["P0420", "كفاءة الكتاليزر أقل من الحد (بنك 1)", "Catalyst System Efficiency Below Threshold (Bank 1)", "العادم", "متوسط"], ["P0430", "كفاءة الكتاليزر أقل من الحد (بنك 2)", "Catalyst System Efficiency Below Threshold (Bank 2)", "العادم", "متوسط"], ["P0441", "تدفق تطهير نظام EVAP غير صحيح", "Evaporative Emission System Incorrect Purge Flow", "الوقود", "منخفض"], ["P0442", "تسريب صغير في نظام EVAP", "Evaporative Emission System Leak Detected (Small Leak)", "الوقود", "منخفض"], ["P0455", "تسريب كبير في نظام EVAP", "Evaporative Emission System Leak Detected (Large Leak)", "الوقود", "منخفض"], ["P0456", "تسريب صغير جداً في نظام EVAP", "Evaporative Emission System Leak Detected (Very Small Leak)", "الوقود", "منخفض"], ["P0480", "دائرة التحكم في مروحة التبريد 1", "Cooling Fan 1 Control Circuit", "التبريد", "عالي"], ["P0500", "دائرة حساس سرعة السيارة", "Vehicle Speed Sensor A", "الحساسات", "متوسط"], ["P0505", "نظام التحكم في السرعة الهادئة (Idle)", "Idle Control System", "المحرك", "متوسط"], ["P0507", "سرعة الهادئة أعلى من المتوقع", "Idle Control System RPM Higher Than Expected", "المحرك", "متوسط"], ["P0524", "ضغط زيت المحرك منخفض", "Engine Oil Pressure Too Low", "التزييت", "عالي"], ["P0562", "جهد النظام الكهربائي منخفض", "System Voltage Low", "الكهرباء", "متوسط"], ["P0563", "جهد النظام الكهربائي مرتفع", "System Voltage High", "الكهرباء", "متوسط"], ["P0601", "خطأ في ذاكرة وحدة التحكم ECM", "Internal Control Module Memory Check Sum Error", "الكهرباء", "عالي"], ["P0715", "دائرة حساس سرعة مدخل الفتيس", "Input/Turbine Speed Sensor A Circuit", "ناقل الحركة", "متوسط"], ["P0720", "دائرة حساس سرعة مخرج الفتيس", "Output Speed Sensor Circuit", "ناقل الحركة", "متوسط"], ["P0730", "نسبة تروس غير صحيحة", "Incorrect Gear Ratio", "ناقل الحركة", "عالي"], ["P0741", "أداء قفل عزم المحول TCC", "Torque Converter Clutch Circuit Performance or Stuck Off", "ناقل الحركة", "متوسط"], ["U0100", "فقد الاتصال مع وحدة التحكم في المحرك", "Lost Communication With ECM/PCM A", "الاتصالات", "عالي"], ["U0121", "فقد الاتصال مع وحدة ABS", "Lost Communication With Anti-Lock Brake System (ABS) Control Module", "الاتصالات", "عالي"]];
+const DTC_SOURCE = "SAE J2012 / ISO 15031-6 (الأكواد العامة)";
+let _dtcSeeded = false;
+function dtcKind(c) {
+  c = String(c || "").toUpperCase();
+  const t = c[0], d = c[1], n = parseInt(c.slice(2, 3), 16);
+  if (!/^[PBCU][0-3][0-9A-F]{3}$/.test(c)) return "";
+  if (d === "0") return "generic";
+  if (d === "2" && t === "P") return "generic";
+  if (d === "3" && t === "P" && n >= 4) return "generic";
+  return "manufacturer";
+}
+async function ensureDtcSeed(DB) {
+  if (_dtcSeeded) return;
+  try {
+    let src = await DB.prepare("SELECT id FROM data_sources WHERE name=? LIMIT 1").bind(DTC_SOURCE).first();
+    if (!src) {
+      await DB.prepare("INSERT INTO data_sources(name,publisher,url,license,notes) VALUES (?,?,?,?,?)").bind(DTC_SOURCE, "SAE International / ISO", "", "", "أسماء الأكواد العامة القياسية. الأسباب الفعلية تختلف حسب السيارة.").run();
+      src = await DB.prepare("SELECT id FROM data_sources WHERE name=? LIMIT 1").bind(DTC_SOURCE).first();
+    }
+    const stmts = DTC_SEED.map(r => DB.prepare("INSERT INTO dtc_codes(code,make,model,system,title,symptoms,severity,source_id) SELECT ?,'','',?,?,'',?,? WHERE NOT EXISTS (SELECT 1 FROM dtc_codes WHERE code=? AND make='')").bind(r[0], r[3], r[1] + " — " + r[2], r[4], src.id, r[0]));
+    await DB.batch(stmts);
+    _dtcSeeded = true;
+  } catch (e) { console.log("dtc seed", String(e)); }
+}
 const LOGO_SVG = '<svg class="logo" viewBox="0 0 48 48" width="38" height="38" role="img" aria-label="سكة"><rect width="48" height="48" rx="12" fill="#0b6b4f"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#0b6b4f" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4.5"/><circle cx="27" cy="11" r="4.5" fill="#d8f36a"/></svg>';
 
 const HTML = String.raw`<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b6b4f"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script>try{var __t=localStorage.getItem("sekka-theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",__t)}catch(e){}</script><meta name="theme-color" content="#0b6b4f"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="description" content="سكة — اطلب صيانة سيارتك، ابحث عن بيانات سيارتك، واسأل الميكانيكي الذكي.">
 <title>سكة | طريقك للصيانة الصح</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,6 +84,25 @@ nav a.cta{background:var(--green);color:#fff}nav a.cta:hover{background:var(--gr
 footer{background-color:#142820;background-image:linear-gradient(160deg,#142820,#0c1a14);margin-top:48px;padding:38px 0}
 .social{display:inline-flex;align-items:center;gap:8px;background:#ffffff14;border:1px solid #ffffff26;border-radius:30px;padding:8px 14px;color:#fff;text-decoration:none;font-weight:700;font-size:14px;margin:6px 0}.social:hover{background:#ffffff26}
 .fab{display:flex;align-items:center;gap:8px}
+.statstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:4px 0 8px}.sbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center;box-shadow:var(--shadow)}.sbox b{display:block;font:900 30px Cairo;color:var(--green)}.sbox span{font-size:13px;color:var(--muted)}
+.themebtn{border:1px solid var(--line);background:var(--card);color:var(--ink);width:38px;height:38px;border-radius:50%;cursor:pointer;flex:none;font-size:17px;line-height:1}
+.dtcrow{border:1px solid var(--line);border-radius:14px;padding:13px;background:var(--card);display:grid;gap:7px}.dtcrow .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dtcode{font:800 20px Cairo;letter-spacing:1px;direction:ltr}.tag{font-size:12px;font-weight:700;border-radius:30px;padding:3px 10px;background:var(--soft);color:var(--green)}.tag.high{background:#fde7e4;color:#9b1c10}.tag.mid{background:#fff3cf;color:#6b4e00}.tag.warn{background:#e8eefc;color:#1d3f8f}
+.flowq{font:700 19px Cairo;margin:0 0 12px}.flowopts{display:grid;gap:8px}.flowopts button{text-align:start;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;cursor:pointer;font:inherit}.flowopts button:hover{border-color:var(--green);background:var(--soft)}.flowres ul{margin:8px 0;padding-inline-start:22px}.flowres li{margin:4px 0}
+#printArea{display:none}
+@media print{body>*{display:none!important}body{background:#fff!important}body.printing #printWrap{display:block!important}#printWrap{color:#000;font:14px/1.7 Tahoma,sans-serif;direction:rtl;padding:10px}#printWrap h1{font-size:22px}#printWrap .pi{border:1px solid #999;border-radius:8px;padding:10px;margin:10px 0;page-break-inside:avoid}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1612;--card:#12231c;--ink:#e8f2ec;--muted:#9fb5a9;--line:#244035;--soft:#173226;--shadow:0 14px 36px #0007;--green:#2fc88b;--green2:#25a974}
+:root[data-theme=dark] body{background:radial-gradient(900px 420px at 85% -80px,#2fc88b22,transparent 70%),var(--bg)}
+:root[data-theme=dark] header{background:#0b1612ee}
+:root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{background:#0e1c16;color:var(--ink)}
+:root[data-theme=dark] .btn,:root[data-theme=dark] nav a.cta,:root[data-theme=dark] .chip.on{color:#04150e}
+:root[data-theme=dark] .btn.secondary{background:var(--card);color:var(--ink)}
+:root[data-theme=dark] .chip{background:var(--card);color:var(--ink)}
+:root[data-theme=dark] .msg.bot{background:var(--soft);color:var(--ink)}
+:root[data-theme=dark] .grow{background:var(--card)}
+:root[data-theme=dark] .hero h1 span,:root[data-theme=dark] .sbox b{color:var(--green)}
+:root[data-theme=dark] .tag.high{background:#4a1a15;color:#ffb4a8}:root[data-theme=dark] .tag.mid{background:#4a3a0a;color:#ffd978}:root[data-theme=dark] .tag.warn{background:#1a2a55;color:#b9ccff}
+:root[data-theme=dark] .notice{background:#3a3010;color:#f1e2a5;border-color:#5b4b18}
+@media(max-width:760px){.statstrip{grid-template-columns:1fr 1fr}}@media(min-width:761px){nav{gap:3px}nav a{padding:7px 8px;font-size:13.5px}}
 @media(prefers-reduced-motion:no-preference){.hero>div,.hero-card{animation:rise .7s both}.hero-card{animation-delay:.12s}@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}}
 </style>
 </head>
@@ -128,6 +172,14 @@ footer{background-color:#142820;background-image:linear-gradient(160deg,#142820,
 <div class="card"><h3 style="margin-top:0">التذكيرات</h3><form class="glog" data-k="rem"><label>إيه؟<input required maxlength="80" placeholder="تجديد الرخصة"></label><label>إمتى؟<input type="date" required></label><button class="btn" type="submit">ضيف تذكير</button></form><div class="gtools" id="g-rem"></div><div class="form-actions"><button class="btn secondary" id="nBtn" type="button">فعّل الإشعارات</button><span id="nStatus" class="status" role="status"></span></div><p class="hint">الإشعارات بتظهر لما الموقع يكون مفتوح (حتى في تبويب في الخلفية)، وبتنبّهك قبل الميعاد بيوم وفي يومه. مش هتوصلك والموقع مقفول. التذكيرات متخزنة في متصفحك أنت بس.</p></div>
 <div class="card"><h3 style="margin-top:0">الصيانة والمصاريف</h3><form class="glog" data-k="exp"><label>إيه؟<input required maxlength="80" placeholder="تغيير زيت"></label><label>التكلفة بالجنيه<input type="number" min="0" required></label><button class="btn" type="submit">ضيف مصروف</button></form><div class="gtools" id="g-exp"></div><p id="g-total"></p></div></div></section>
 
+<section id="stats" hidden><div class="statstrip"><div class="sbox"><b id="stMakes">0</b><span>ماركة في الكتالوج</span></div><div class="sbox"><b id="stModels">0</b><span>موديل</span></div><div class="sbox"><b id="stDtc">0</b><span>كود عطل في القاعدة</span></div><div class="sbox"><b>24/7</b><span>الميكانيكي الذكي متاح</span></div></div></section>
+
+<section id="dtc"><div class="section-title"><div><span class="eyebrow">تشخيص</span><h2>أكواد الأعطال والتشخيص</h2></div><p>الأكواد العامة (SAE) شغالة على كل السيارات، لكن أسبابها بتختلف من عربية للتانية.</p></div>
+<div class="card"><h3 style="margin-top:0">ابحث بكود العطل</h3><form id="dtcForm" class="chat-form"><input id="dtcQ" placeholder="مثال: P0300 أو مسفاير أو أكسجين" maxlength="60" autocomplete="off" aria-label="كود العطل أو كلمة بحث"><button class="btn" type="submit">بحث</button></form><div class="hint" style="margin-top:8px">الكود بيتكوّن من حرف + 4 أرقام. P للمحرك والفتيس، B للجسم، C للشاسيه، U للاتصالات.</div><div id="dtcResults" class="results" aria-live="polite"></div></div>
+<div class="card" style="margin-top:16px"><h3 style="margin-top:0">شجرة التشخيص التفاعلية</h3><p class="hint">إرشاد عام مبدئي ومش بديل عن الفحص بالجهاز عند فني.</p><div id="flow"></div></div>
+<div class="card" style="margin-top:16px"><h3 style="margin-top:0">تقرير تشخيص للطباعة / PDF</h3><label>بيانات السيارة (اختياري)<input id="repCar" maxlength="120" placeholder="مثال: Kia Cerato 2019 1.6"></label><div id="repList" class="gtools"></div><div class="btnrow" style="margin-top:12px"><button type="button" class="btn" id="repPrint">اطبع / احفظ PDF</button><button type="button" class="btn secondary" id="repClear">مسح التقرير</button></div><div class="hint" id="repHint">ضيف نتايج من البحث أو من شجرة التشخيص وهتظهر هنا.</div></div>
+<div id="printArea" aria-hidden="true"></div></section>
+
 <section id="emergency"><div class="section-title"><div><span class="eyebrow">طوارئ</span><h2>أرقام وخدمات قريبة منك</h2></div></div><div class="grid2">
 <div class="card"><h3 style="margin-top:0">أرقام الطوارئ</h3><p>الإسعاف <b>123</b> · الشرطة <b>122</b> · المطافي <b>180</b></p><h3>لو عملت حادثة</h3><ol><li>أمّن المكان بالمثلث واخرج بعيد عن الطريق.</li><li>اتصل بـ123 لو فيه إصابة، و122 للشرطة.</li><li>صوّر العربيتين والأرقام وكلم شركة التأمين.</li></ol></div>
 <div class="card"><h3 style="margin-top:0">قريب منك على خرائط جوجل</h3><div class="btnrow"><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/ونش+انقاذ+سيارات">ونش</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/كاوتش">كاوتشجي</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/محطة+بنزين">بنزين</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/محطة+غاز+طبيعي+للسيارات">غاز طبيعي</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/محطة+شحن+سيارات+كهرباء">شحن كهربا</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/مغسلة+سيارات">مغسلة</a><a class="btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/ميكانيكي">ميكانيكي</a></div></div></div></section>
@@ -189,6 +241,42 @@ async function rModels(){const m=$("rMake").value;fillDL("rModels",[]);if(!m)ret
 async function rYears(){const m=$("rMake").value,mo=$("rModel").value.trim();fillDL("rYears",[]);if(!m||!mo)return;try{const d=await json("/api/catalog?make="+encodeURIComponent(m)+"&model="+encodeURIComponent(mo));fillDL("rYears",(d.years||[]).map(String))}catch(e){}}
 async function rEngines(){const m=$("rMake").value,mo=$("rModel").value.trim(),y=$("rYear").value;fillDL("rEngines",[]);if(!m||!mo||!y)return;try{const d=await json("/api/catalog?make="+encodeURIComponent(m)+"&model="+encodeURIComponent(mo)+"&year="+encodeURIComponent(y));fillDL("rEngines",d.engines||[])}catch(e){}}
 if(document.getElementById("requestForm")){$("rMake").addEventListener("change",()=>{rModels()});$("rModel").addEventListener("change",rYears);$("rModel").addEventListener("blur",rYears);$("rYear").addEventListener("change",rEngines);$("rYear").addEventListener("blur",rEngines);$("rYear").addEventListener("focus",rYears);$("rEngine").addEventListener("focus",rEngines);document.querySelectorAll("#rChips .chip").forEach(c=>c.addEventListener("click",()=>{const t=$("rProblem");t.value=(t.value?t.value.trim()+"، ":"")+c.dataset.t}))}
+
+(function(){var tb=document.getElementById("themeBtn");if(tb)tb.addEventListener("click",function(){var n=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",n);try{localStorage.setItem("sekka-theme",n)}catch(e){}})})();
+(function(){if(!document.getElementById("stats"))return;json("/api/stats").then(function(d){if(!d||!(d.makes||d.models||d.dtc))return;$("stMakes").textContent=d.makes;$("stModels").textContent=d.models;$("stDtc").textContent=d.dtc;document.getElementById("stats").hidden=false}).catch(function(){})})();
+(function(){var qs=new URLSearchParams(location.search).get("q");if(qs&&document.getElementById("aiQuestion")){$("aiQuestion").value=qs.slice(0,800);$("aiQuestion").focus()}})();
+(function(){if(!document.getElementById("dtc"))return;
+var rep=[];
+function addRep(title,lines){rep.push({title:title,lines:lines});drawRep()}
+function drawRep(){var L=$("repList");L.innerHTML="";rep.forEach(function(it,i){var r=document.createElement("div");r.className="grow";var sp=document.createElement("span");sp.textContent=it.title;var bt=document.createElement("button");bt.type="button";bt.textContent="حذف";bt.addEventListener("click",function(){rep.splice(i,1);drawRep()});r.append(sp,bt);L.append(r)});$("repHint").hidden=rep.length>0}
+function tag(txt,cls){var t=document.createElement("span");t.className="tag "+(cls||"");t.textContent=txt;return t}
+function sevCls(s){return s==="عالي"?"high":(s==="متوسط"?"mid":"")}
+$("dtcForm").addEventListener("submit",async function(e){e.preventDefault();var q=$("dtcQ").value.trim();var R=$("dtcResults");if(q.length<2){return}R.textContent="جارٍ البحث...";try{var d=await json("/api/dtc?q="+encodeURIComponent(q));R.innerHTML="";if(!d.items||!d.items.length){var n=document.createElement("div");n.className="notice";n.textContent="مفيش نتيجة للكود ده في قاعدة سكة. ممكن يكون كود خاص بالشركة، اسأل الميكانيكي الذكي عنه.";var a=document.createElement("a");a.className="btn";a.style.marginTop="10px";a.href="/ai?q="+encodeURIComponent("إيه معنى كود العطل "+q+"؟");a.textContent="اسأل الميكانيكي";R.append(n,a);return}
+d.items.forEach(function(it){var row=document.createElement("div");row.className="dtcrow";var top=document.createElement("div");top.className="top";var c=document.createElement("span");c.className="dtcode";c.textContent=it.code;top.append(c);top.append(it.kind==="generic"?tag("كود عام SAE"):tag("خاص بالشركة المصنّعة","warn"));if(it.severity)top.append(tag("الخطورة: "+it.severity,sevCls(it.severity)));if(it.system)top.append(tag(it.system));var t=document.createElement("div");t.style.fontWeight="700";t.textContent=it.title;row.append(top,t);if(it.symptoms){var sy=document.createElement("div");sy.className="hint";sy.textContent=it.symptoms;row.append(sy)}if(it.kind==="manufacturer"||it.specific){var w=document.createElement("div");w.className="hint";w.textContent="المعنى الدقيق للأكواد الخاصة بيختلف حسب الشركة والموديل.";row.append(w)}if(it.source_name){var so=document.createElement("div");so.className="hint";so.textContent="المصدر: "+it.source_name;row.append(so)}
+var br=document.createElement("div");br.className="btnrow";var b1=document.createElement("a");b1.className="btn";b1.href="/ai?q="+encodeURIComponent("عندي كود عطل "+it.code+" ("+it.title+"). إيه الأسباب المحتملة وأبدأ أفحص إزاي؟");b1.textContent="اسأل الميكانيكي عن الكود";var b2=document.createElement("button");b2.type="button";b2.className="btn secondary";b2.textContent="أضف للتقرير";b2.addEventListener("click",function(){addRep(it.code+" — "+it.title,[(it.kind==="generic"?"كود عام SAE":"كود خاص بالشركة"),"الخطورة: "+(it.severity||"-"),"النظام: "+(it.system||"-")])});br.append(b1,b2);row.append(br);R.append(row)})}catch(err){R.textContent=err.message}});
+var F={start:{q:"إيه المشكلة اللي بتواجهها؟",o:[["العربية مش بتدور","s1"],["لمبة المحرك (Check Engine) منورة","c1"],["حرارة المحرك عالية","h1"],["صوت أو ضعف في الفرامل","b1"]]},
+s1:{q:"لما بتشغّل العربية بيحصل إيه؟",o:[["مفيش حاجة، واللمبات والشاشة مطفية","s2"],["المارش بيلف ضعيف أو بيطقطق","s2"],["المارش بيلف عادي بس المحرك مبيشتغلش","s3"]]},
+s2:{r:{t:"غالباً مشكلة بطارية أو توصيلات كهرباء",sev:"منخفض إلى متوسط",c:["اتأكد إن أقطاب البطارية نضيفة ومربوطة كويس.","قيس جهد البطارية والمحرك واقف: لو أقل بكتير من 12.4 فولت تبقى ضعيفة أو فاضية.","جرّب التشغيل بكابلات توصيل من عربية تانية.","لو البطارية سليمة، اطلب فحص المارش والدينامو في ورشة كهرباء."]}},
+s3:{q:"في بنزين كفاية في التنك؟",o:[["أيوه فيه بنزين","s4"],["التنك فاضي تقريباً","s5"]]},
+s4:{r:{t:"مشكلة في الوقود أو الإشعال أو حساسات التشغيل",sev:"متوسط",c:["اسمع صوت طلمبة البنزين لحظة فتح الكونتاكت (من ناحية التنك).","افحص فيوز وريلاي طلمبة البنزين.","اقرا أكواد الأعطال بجهاز فحص قبل ما تغيّر أي قطعة، لأن السبب ممكن يكون طلمبة أو حساس عمود الكرنك أو شمعات أو فلتر.","لو مفيش جهاز، اطلب كشف كمبيوتر في ورشة."]}},
+s5:{r:{t:"نفاد الوقود",sev:"منخفض",c:["ضيف بنزين كفاية (كذا لتر) وجرّب التشغيل.","لو اشتغلت بعد التعبئة، ماتسيبش التنك يفضى تاني لأن الطلمبة بتتسخن."]}},
+c1:{q:"لمبة المحرك ثابتة ولا بتفلّش (بتنبض)؟",o:[["بتفلّش","c2"],["ثابتة","c3"]]},
+c2:{r:{t:"احتمال مسفاير شديد",sev:"عالي",c:["الوميض غالباً معناه حرق غير منتظم قد يتلف الكتاليزر.","قلل السرعة والحمل، وماتكملش مشاوير طويلة.","روح لأقرب ورشة لقراءة الأكواد (ابحث عن P0300 إلى P0304 في صفحة الأكواد)."]}},
+c3:{q:"العربية بتتصرف طبيعي؟",o:[["أيوه طبيعية","c4"],["لا، فيه اهتزاز أو فقد قوة أو دخان","c5"]]},
+c4:{r:{t:"عطل بسيط غالباً يحتاج قراءة كود",sev:"منخفض إلى متوسط",c:["اتأكد إن غطاء التنك مقفول كويس، لأن ده من أسباب لمبة المحرك (نظام EVAP).","اقرا الكود بجهاز OBD-II وابحث عنه في صفحة الأكواد.","ماتأجلش الكشف كتير، لأن بعض الأعطال بتزيد استهلاك الوقود أو بتضر الكتاليزر."]}},
+c5:{r:{t:"عطل واضح يؤثر على القيادة",sev:"عالي",c:["قلل القيادة لأدنى حد وروح للورشة بسرعة.","لو في دخان كتير أو ريحة حريق أو فقد قوة مفاجئ: اركن واطفي المحرك واطلب ونش."]}},
+h1:{q:"إبرة الحرارة في الأحمر أو فيه بخار طالع؟",o:[["أيوه","h2"],["الحرارة عالية بس مفيش بخار","h3"]]},
+h2:{r:{t:"سخونة زائدة، خطر على المحرك",sev:"عالي",c:["اركن في مكان آمن واطفي المحرك فوراً.","ماتفتحش غطاء الرادياتير وهو سخن لأن فيه خطر حروق.","استنى لحد ما يبرد وبعدين افحص مستوى مياه التبريد.","لو لسه بتسخن بعد التعبئة، اطلب ونش وماتقودش."]}},
+h3:{r:{t:"ارتفاع حرارة يحتاج فحص نظام التبريد",sev:"متوسط إلى عالي",c:["افحص مستوى مياه التبريد بعد ما المحرك يبرد.","اتأكد إن مروحة الرادياتير بتشتغل.","دوّر على تسريب مياه تحت العربية.","اطلب فحص الترموستات وطلمبة المياه."]}},
+b1:{q:"إحساس الفرامل عامل إزاي؟",o:[["البدال بينزل لآخره أو الفرامل ضعيفة جداً","b2"],["صوت صفير أو احتكاك مع الفرامل","b3"]]},
+b2:{r:{t:"خلل خطير في نظام الفرامل",sev:"عالي جداً",c:["ماتقودش العربية.","اطلب ونش وافحص مستوى زيت الفرامل وتسريباته عند فني."]}},
+b3:{r:{t:"غالباً تيل الفرامل خلص أو متسخ",sev:"متوسط",c:["افحص سماكة التيل والدسكات في أقرب وقت.","الصوت المعدني الدائم معناه احتكاك معدن بمعدن، وده بيتلف الدسك."]}}};
+var path=[];function draw(k){var B=$("flow");B.innerHTML="";var n=F[k];if(n.q){var q=document.createElement("p");q.className="flowq";q.textContent=n.q;var o=document.createElement("div");o.className="flowopts";n.o.forEach(function(x){var b=document.createElement("button");b.type="button";b.textContent=x[0];b.addEventListener("click",function(){path.push(k);draw(x[1])});o.append(b)});B.append(q,o)}else{var r=n.r;var w=document.createElement("div");w.className="flowres";var h=document.createElement("div");h.className="top";h.style.display="flex";h.style.gap="8px";h.style.alignItems="center";var t=document.createElement("b");t.textContent=r.t;h.append(t,tag("الخطورة: "+r.sev,r.sev.indexOf("عالي")>-1?"high":"mid"));var u=document.createElement("ul");r.c.forEach(function(x){var li=document.createElement("li");li.textContent=x;u.append(li)});w.append(h,u);var br=document.createElement("div");br.className="btnrow";var a=document.createElement("button");a.type="button";a.className="btn secondary";a.textContent="أضف للتقرير";a.addEventListener("click",function(){addRep("نتيجة شجرة التشخيص: "+r.t,["الخطورة: "+r.sev].concat(r.c))});var m=document.createElement("a");m.className="btn";m.href="/ai?q="+encodeURIComponent("نتيجة التشخيص المبدئي: "+r.t+". إيه الخطوة الجاية؟");m.textContent="اسأل الميكانيكي";br.append(m,a);w.append(br);B.append(w)}
+var nb=document.createElement("div");nb.className="btnrow";nb.style.marginTop="12px";if(path.length){var bk=document.createElement("button");bk.type="button";bk.className="btn secondary";bk.textContent="رجوع";bk.addEventListener("click",function(){draw(path.pop())});nb.append(bk)}if(k!=="start"){var rs=document.createElement("button");rs.type="button";rs.className="btn secondary";rs.textContent="ابدأ من الأول";rs.addEventListener("click",function(){path=[];draw("start")});nb.append(rs)}B.append(nb)}
+draw("start");
+$("repClear").addEventListener("click",function(){rep=[];drawRep()});
+$("repPrint").addEventListener("click",function(){if(!rep.length){$("repHint").textContent="ضيف نتيجة واحدة على الأقل للتقرير.";$("repHint").hidden=false;return}var w=document.getElementById("printWrap");if(!w){w=document.createElement("div");w.id="printWrap";w.style.display="none";document.body.append(w)}w.innerHTML="";var h=document.createElement("h1");h.textContent="تقرير تشخيص مبدئي — سكة";var m=document.createElement("div");m.textContent="التاريخ: "+new Date().toLocaleDateString("ar-EG")+"  |  السيارة: "+($("repCar").value||"غير محددة");w.append(h,m);rep.forEach(function(it){var d=document.createElement("div");d.className="pi";var t=document.createElement("b");t.textContent=it.title;d.append(t);it.lines.forEach(function(l){var p=document.createElement("div");p.textContent="• "+l;d.append(p)});w.append(d)});var f=document.createElement("p");f.textContent="هذا التقرير إرشاد مبدئي فقط وليس بديلاً عن الفحص الفني بالجهاز. الأكواد الخاصة بالشركات تختلف حسب الموديل.";w.append(f);document.body.classList.add("printing");window.print();setTimeout(function(){document.body.classList.remove("printing")},500)});
+drawRep()})();
 loadMakes().then(()=>{if(!document.getElementById("requestForm"))return;rModels();const q=new URLSearchParams(location.search);const f=document.getElementById("requestForm");const sv=f.elements["service"];if(q.get("service")&&sv){[...sv.options].forEach(o=>{if(o.value===q.get("service")||o.text===q.get("service"))sv.value=o.value})}if(q.get("make"))$("rMake").value=q.get("make");if(q.get("model"))$("rModel").value=q.get("model");if(q.get("year"))$("rYear").value=q.get("year");if(q.get("engine"))$("rEngine").value=q.get("engine");rYears();rEngines()});
 ({"#services":"/services","#request":"/request","#catalog":"/catalog","#ai":"/ai","#garage":"/garage","#emergency":"/emergency","#guide":"/guide","#tools":"/tools"})[location.hash]&&location.replace(({"#services":"/services","#request":"/request","#catalog":"/catalog","#ai":"/ai","#garage":"/garage","#emergency":"/emergency","#guide":"/guide","#tools":"/tools"})[location.hash]);
 const gnum=x=>Math.round(x).toLocaleString("ar-EG");let gdb={rem:[],exp:[]};try{gdb=Object.assign(gdb,JSON.parse(localStorage.getItem("sekka-garage")||"{}"))}catch(e){}
@@ -210,13 +298,14 @@ function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزي
 </body></html>`;
 
 // ===== صفحات الموقع: بنقسّم HTML الرئيسي لصفحات منفصلة =====
-const NAV = [["/", "الرئيسية"], ["/services", "الخدمات"], ["/catalog", "بيانات السيارات"], ["/ai", "الميكانيكي الذكي"], ["/garage", "جراجي"], ["/emergency", "طوارئ"], ["/guide", "دليل الأعطال"], ["/tools", "حاسبات"]];
+const NAV = [["/", "الرئيسية"], ["/services", "الخدمات"], ["/catalog", "بيانات السيارات"], ["/ai", "الميكانيكي الذكي"], ["/dtc", "أكواد الأعطال"], ["/garage", "جراجي"], ["/emergency", "طوارئ"], ["/guide", "دليل الأعطال"], ["/tools", "حاسبات"]];
 const CTA_HTML = '<section id="cta"><div class="card" style="text-align:center"><h2 style="margin-top:0">جاهز تطلب خدمة؟</h2><p>اختار الخدمة وابعت بياناتك، وهنتواصل معاك.</p><a class="btn" href="/request">اطلب خدمة ←</a></div></section>\n';
 const PAGES = {
-  "/": { parts: ["hero", "partners", "invite"] },
+  "/": { parts: ["hero", "stats", "partners", "invite"] },
   "/services": { title: "الخدمات", desc: "كل خدمات سكة: ميكانيكا، تكييف، كهرباء، سمكرة، ونش، قطع غيار، بطاريات، تأمين وتراخيص وأكتر.", parts: ["services", "cta"] },
   "/catalog": { title: "بيانات السيارات", desc: "ابحث عن بيانات سيارتك بالماركة والموديل والسنة، وشوف أكواد الأعطال ومعلومات الصيانة.", parts: ["catalog", "cta"] },
   "/ai": { title: "الميكانيكي الذكي", desc: "اسأل الميكانيكي الذكي عن أي عطل في سيارتك واحصل على إرشاد مبدئي.", parts: ["ai", "cta"] },
+  "/dtc": { title: "أكواد الأعطال والتشخيص", desc: "ابحث بكود العطل DTC، وجرّب شجرة التشخيص التفاعلية، واطبع تقرير تشخيص.", parts: ["dtc", "cta"] },
   "/garage": { title: "جراجي", desc: "سجّل تذكيرات الرخصة والصيانة ومصاريف عربيتك، وفعّل الإشعارات.", parts: ["garage"] },
   "/emergency": { title: "طوارئ", desc: "أرقام الطوارئ وخدمات قريبة منك على الطريق.", parts: ["emergency", "cta"] },
   "/guide": { title: "دليل الأعطال", desc: "دليل الأعطال الشائعة ونصايح قبل شراء سيارة مستعملة.", parts: ["guide", "cta"] },
@@ -241,7 +330,7 @@ function buildPage(path) {
     })()
   };
   const body = cfg.parts.map(id => blocks[id] != null ? blocks[id] : sec(id)).join("\n");
-  const nav = '<nav aria-label="التنقل">' + NAV.map(([h, t]) => '<a href="' + h + '"' + (h === path ? ' class="active"' : "") + ">" + t + "</a>").join("") + '<a href="/request" class="cta' + (path === "/request" ? " active" : "") + '">اطلب خدمة</a></nav>';
+  const nav = '<nav aria-label="التنقل">' + NAV.map(([h, t]) => '<a href="' + h + '"' + (h === path ? ' class="active"' : "") + ">" + t + "</a>").join("") + '<button type="button" class="themebtn" id="themeBtn" aria-label="تبديل الوضع الداكن والفاتح">◐</button><a href="/request" class="cta' + (path === "/request" ? " active" : "") + '">اطلب خدمة</a></nav>';
   let head = HTML.slice(0, mainAt).replace(/<nav aria-label="التنقل">[\s\S]*?<\/nav>/, nav);
   if (cfg.title) {
     head = head.replace(/<title>[\s\S]*?<\/title>/, "<title>" + cfg.title + " | سكة</title>").replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + cfg.desc + '">');
@@ -700,6 +789,31 @@ export default {
       }
 
       if (path === "/api/config" && req.method === "GET") return reply({ turnstile: env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : "" });
+
+      if (path === "/api/dtc" && req.method === "GET") {
+        await ensureDtcSeed(env.DB);
+        const q = clean(url.searchParams.get("q"), 80).trim();
+        if (q.length < 2) return reply({ items: [] });
+        let rs;
+        if (/^[PBCU][0-9A-F]{4}$/i.test(q)) {
+          rs = await env.DB.prepare("SELECT c.code,c.make,c.model,c.system,c.title,c.symptoms,c.severity,d.name AS source_name FROM dtc_codes c LEFT JOIN data_sources d ON d.id=c.source_id WHERE c.code=? ORDER BY (c.make='') DESC LIMIT 30").bind(q.toUpperCase()).all();
+        } else {
+          const like = "%" + q.replace(/[%_]/g, "") + "%";
+          rs = await env.DB.prepare("SELECT c.code,c.make,c.model,c.system,c.title,c.symptoms,c.severity,d.name AS source_name FROM dtc_codes c LEFT JOIN data_sources d ON d.id=c.source_id WHERE c.code LIKE ? OR c.title LIKE ? OR c.system LIKE ? OR c.symptoms LIKE ? ORDER BY c.code LIMIT 30").bind(like, like, like, like).all();
+        }
+        const items = (rs.results || []).map(r => Object.assign({}, r, { kind: dtcKind(r.code), specific: !!(r.make || r.model) }));
+        return reply({ items }, 200, { "cache-control": "public, max-age=120" });
+      }
+
+      if (path === "/api/stats" && req.method === "GET") {
+        const one = async sql => { try { const r = await env.DB.prepare(sql).first(); return Number(r && r.n) || 0; } catch { return 0; } };
+        const [makes, models, dtc] = await Promise.all([
+          one("SELECT COUNT(DISTINCT make) AS n FROM vehicle_models WHERE active = 1"),
+          one("SELECT COUNT(DISTINCT make || '|' || model) AS n FROM vehicle_models WHERE active = 1"),
+          one("SELECT COUNT(*) AS n FROM dtc_codes")
+        ]);
+        return reply({ makes, models, dtc }, 200, { "cache-control": "public, max-age=300" });
+      }
 
       if (path === "/api/health" && req.method === "GET") {
         await env.DB.prepare("SELECT 1").first();
