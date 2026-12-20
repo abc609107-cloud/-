@@ -359,7 +359,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #8acdb8;outline-offset:3p
 <label>الموديل<select id="model" required disabled><option value="">اختر الماركة أولاً</option></select></label>
 <label>سنة الصنع<select id="year" required disabled><option value="">اختر الموديل أولاً</option></select></label>
 <label>المحرك / الفئة<select id="engine" disabled><option value="">اختر السنة أولاً</option></select><span class="hint">اختار أقرب سعة محرك لعربيتك، أو سيبها غير محدد لو مش متأكد.</span></label>
-<label class="wide">بحث سريع (اختياري)<input id="catalogSearch" placeholder="مثال: Hyundai Tucson أو توسان"></label>
+<label class="wide">ابحث باسم السيارة أو الماركة<input id="catalogSearch" placeholder="اكتب Hyundai Tucson أو توسان..." autocomplete="off" aria-autocomplete="list" aria-controls="catalogSuggestions"></label><div id="catalogSuggestions" class="results" role="listbox" style="display:none;margin-top:-8px"></div>
 </div><div class="form-actions"><button class="btn" type="submit">اعرض بيانات السيارة</button><span id="catalogStatus" class="status" role="status"></span></div></form><div id="vehicleResult" class="results" aria-live="polite"></div><div id="vehicleDetails" class="results" aria-live="polite"></div><p class="hint">المواصفات والصيانة والأعطال تظهر عند توفر سجل موثق للسيارة والسوق. المعلومات غير المتاحة لن يتم تخمينها.</p></div></section>
 
 
@@ -426,6 +426,52 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let catalogCache={makes:[],models:[],years:[],engines:[]};
 function options(el, rows, placeholder, valueKey="name"){el.replaceChildren(new Option(placeholder,""));rows.forEach(x=>el.add(new Option(x[valueKey],x[valueKey])));el.disabled=!rows.length;}
 async function loadMakes(){if(!document.getElementById("make")&&!document.getElementById("rMake"))return;try{const d=await json("/api/catalog");catalogCache.makes=d.makes||[];["make","rMake"].forEach(i=>{const el=document.getElementById(i);if(el)options(el,catalogCache.makes,"اختر الماركة")});}catch(e){const mk=document.getElementById("make");if(mk)mk.innerHTML='<option value="">تعذر تحميل الكتالوج</option>';setStatus("catalogStatus","تأكد من ربط قاعدة D1 وتشغيل ملف schema.sql","error");}}
+let catalogSuggestTimer=0;
+const catalogSearch=document.getElementById("catalogSearch");
+const catalogSuggestions=document.getElementById("catalogSuggestions");
+function renderCatalogSuggestions(rows){
+ if(!catalogSuggestions)return;
+ catalogSuggestions.replaceChildren();
+ if(!rows.length){catalogSuggestions.style.display="none";return;}
+ rows.forEach(row=>{
+  const b=document.createElement("button");b.type="button";b.className="chip";b.style.cssText="display:flex;width:100%;justify-content:space-between;margin:5px 0;text-align:start";
+  const name=document.createElement("strong");name.textContent=row.make+" "+row.model;
+  const years=document.createElement("small");years.textContent=(row.year_from||"")+" – "+(row.year_to||"");
+  b.append(name,years);b.setAttribute("role","option");
+  b.addEventListener("click",async()=>{
+   catalogSearch.value=row.make+" "+row.model;catalogSuggestions.style.display="none";
+   const makeEl=$("make"),modelEl=$("model"),yearEl=$("year"),engineEl=$("engine");
+   if(!catalogCache.makes.some(x=>x.name===row.make)){setStatus("catalogStatus","هذه السيارة غير موجودة بعد في قائمة الاختيار الأساسية.","error");return;}
+   makeEl.value=row.make;makeEl.dispatchEvent(new Event("change"));
+   try{
+    const md=await json("/api/catalog?make="+encodeURIComponent(row.make));
+    catalogCache.models=md.models||[];options(modelEl,catalogCache.models,"اختر الموديل");
+    if(!catalogCache.models.some(x=>x.name===row.model)){setStatus("catalogStatus","الموديل غير متاح في قاعدة بيانات SEKKA حتى الآن.","error");return;}
+    modelEl.value=row.model;
+    const yd=await json("/api/catalog?make="+encodeURIComponent(row.make)+"&model="+encodeURIComponent(row.model));
+    catalogCache.years=yd.years||[];options(yearEl,catalogCache.years.map(y=>({name:String(y)})),"اختر السنة");
+    const chosenYear=String(row.year_to||row.year_from||"");
+    if(chosenYear&&catalogCache.years.includes(Number(chosenYear))){yearEl.value=chosenYear;const ed=await json("/api/catalog?make="+encodeURIComponent(row.make)+"&model="+encodeURIComponent(row.model)+"&year="+chosenYear);catalogCache.engines=ed.engines||[];options(engineEl,catalogCache.engines.map(x=>({name:x})),"اختر المحرك / الفئة");}
+    setStatus("catalogStatus","تم اختيار السيارة. راجع السنة والمحرك قبل عرض البيانات.","success");
+   }catch(err){setStatus("catalogStatus",err.message,"error");}
+  });
+  catalogSuggestions.append(b);
+ });
+ catalogSuggestions.style.display="block";
+}
+if(catalogSearch){
+ catalogSearch.addEventListener("input",()=>{
+  clearTimeout(catalogSuggestTimer);
+  const q=catalogSearch.value.trim();
+  if(q.length<2){renderCatalogSuggestions([]);return;}
+  catalogSuggestTimer=setTimeout(async()=>{
+   try{const d=await json("/api/catalog/suggest?q="+encodeURIComponent(q));renderCatalogSuggestions(d.items||[]);}
+   catch(e){renderCatalogSuggestions([]);}
+  },220);
+ });
+ catalogSearch.addEventListener("keydown",e=>{if(e.key==="Escape")renderCatalogSuggestions([]);});
+ document.addEventListener("click",e=>{if(!catalogSuggestions.contains(e.target)&&e.target!==catalogSearch)catalogSuggestions.style.display="none";});
+}
 $("make").addEventListener("change",async()=>{options($("model"),[],"جارٍ التحميل...");options($("year"),[],"اختر الموديل أولاً");options($("engine"),[],"اختر السنة أولاً");try{const d=await json("/api/catalog?make="+encodeURIComponent($("make").value));catalogCache.models=d.models||[];options($("model"),catalogCache.models,"اختر الموديل");}catch(e){setStatus("catalogStatus",e.message,"error");}});
 $("model").addEventListener("change",async()=>{options($("year"),[],"جارٍ التحميل...");options($("engine"),[],"اختر السنة أولاً");try{const d=await json("/api/catalog?make="+encodeURIComponent($("make").value)+"&model="+encodeURIComponent($("model").value));catalogCache.years=d.years||[];options($("year"),catalogCache.years.map(y=>({name:String(y)})),"اختر السنة");}catch(e){setStatus("catalogStatus",e.message,"error");}});
 $("year").addEventListener("change",async()=>{options($("engine"),[],"جارٍ التحميل...");try{const d=await json("/api/catalog?make="+encodeURIComponent($("make").value)+"&model="+encodeURIComponent($("model").value)+"&year="+encodeURIComponent($("year").value));catalogCache.engines=d.engines||[];options($("engine"),catalogCache.engines.map(x=>({name:x})), "اختر المحرك / الفئة");}catch(e){setStatus("catalogStatus",e.message,"error");}});
@@ -1293,6 +1339,14 @@ export default {
       if (path === "/api/health" && req.method === "GET") {
         await env.DB.prepare("SELECT 1").first();
         return reply({ ok: true, service: "sekka", database: "connected" });
+      }
+
+      if (path === "/api/catalog/suggest" && req.method === "GET") {
+        const q = clean(url.searchParams.get("q"), 80).trim();
+        if (q.length < 2) return reply({ items: [] });
+        const like = "%" + q.replace(/[%_]/g, "") + "%";
+        const rows = await env.DB.prepare("SELECT make, model, MIN(year_from) AS year_from, MAX(year_to) AS year_to FROM vehicle_models WHERE active = 1 AND (make LIKE ? COLLATE NOCASE OR model LIKE ? COLLATE NOCASE OR make || ' ' || model LIKE ? COLLATE NOCASE) GROUP BY make, model ORDER BY CASE WHEN make || ' ' || model LIKE ? COLLATE NOCASE THEN 0 ELSE 1 END, make, model LIMIT 12").bind(like, like, like, q + "%").all();
+        return reply({ items: rows.results || [] }, 200, { "cache-control": "public, max-age=30" });
       }
 
       if (path === "/api/catalog" && req.method === "GET") {
