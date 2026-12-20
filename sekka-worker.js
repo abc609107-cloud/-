@@ -368,6 +368,7 @@ function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزي
   translate(document.body,next);
   const b=document.getElementById("langBtn");if(b){b.textContent=en?"عربي":"EN";b.setAttribute("aria-label",en?"Switch to Arabic":"Switch to English");}
  }
+ window.sekkaToggleLanguage=function(){set(document.documentElement.lang==="ar"?"en":"ar");return false;};
  const initial=(()=>{try{return localStorage.getItem("sekka-lang")==="en"?"en":"ar"}catch(e){return "ar"}})();
  set(initial);
  // Delegate the click so the language control remains functional after page fragments update.
@@ -421,7 +422,7 @@ function buildPage(path) {
     })()
   };
   const body = cfg.parts.map(id => blocks[id] != null ? blocks[id] : sec(id)).join("\n");
-  const nav = '<nav aria-label="التنقل">' + NAV.map(([h, t]) => '<a href="' + h + '"' + (h === path ? ' class="active"' : "") + ">" + t + "</a>").join("") + '<a class="themebtn search-nav" href="/search" aria-label="بحث" title="بحث" style="display:grid;place-items:center;text-decoration:none">&#9906;<span>بحث</span></a><button type="button" class="themebtn" id="langBtn" aria-label="Switch language" title="العربية / English" style="width:auto;padding:0 10px;border-radius:20px;font-size:12px;font-weight:800">EN</button><button type="button" class="themebtn" id="themeBtn" aria-label="تبديل الوضع الداكن والفاتح">◐</button><a href="/request" class="cta' + (path === "/request" ? " active" : "") + '">اطلب خدمة</a></nav>';
+  const nav = '<nav aria-label="التنقل">' + NAV.map(([h, t]) => '<a href="' + h + '"' + (h === path ? ' class="active"' : "") + ">" + t + "</a>").join("") + '<a class="themebtn search-nav" href="/search" aria-label="بحث" title="بحث" style="display:grid;place-items:center;text-decoration:none">&#9906;<span>بحث</span></a><button type="button" class="themebtn" id="langBtn" onclick="return window.sekkaToggleLanguage&&window.sekkaToggleLanguage()" aria-label="Switch language" title="العربية / English" style="width:auto;padding:0 10px;border-radius:20px;font-size:12px;font-weight:800">EN</button><button type="button" class="themebtn" id="themeBtn" aria-label="تبديل الوضع الداكن والفاتح">◐</button><a href="/request" class="cta' + (path === "/request" ? " active" : "") + '">اطلب خدمة</a></nav>';
   let head = HTML.slice(0, mainAt).replace(/<nav aria-label="التنقل">[\s\S]*?<\/nav>/, nav);
   if (cfg.title) {
     head = head.replace(/<title>[\s\S]*?<\/title>/, "<title>" + cfg.title + " | سكة</title>").replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + cfg.desc + '">');
