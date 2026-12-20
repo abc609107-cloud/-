@@ -1,0 +1,48 @@
+name: SEKKA Worker Validation
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "sekka-worker.js"
+      - ".github/workflows/worker-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check JavaScript syntax
+        run: node --check sekka-worker.js
+
+      - name: Verify core SEKKA features are present
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const source = fs.readFileSync('sekka-worker.js', 'utf8');
+          const checks = [
+            ['Arabic/English language switch', /langBtn/.test(source)],
+            ['RTL/LTR direction support', /rtl/.test(source) && /ltr/.test(source)],
+            ['Diagnostic progress UI', /flow-track/.test(source)],
+            ['Diagnostic back action', /رجوع خطوة/.test(source)],
+            ['Diagnostic restart action', /إعادة التشخيص/.test(source)],
+            ['Admin language support', /adminLang/.test(source)],
+            ['AI assistant endpoint', /\/api\/ask/.test(source)]
+          ];
+          let failed = false;
+          for (const [name, ok] of checks) {
+            console.log((ok ? 'PASS ' : 'FAIL ') + name);
+            if (!ok) failed = true;
+          }
+          if (failed) process.exit(1);
+          NODE
