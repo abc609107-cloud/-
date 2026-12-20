@@ -38,7 +38,7 @@ jobs:
             ['Diagnostic restart action', /إعادة التشخيص/.test(source)],
             ['Admin language support', /adminLang/.test(source)],
             ['AI assistant endpoint', /\/api\/ask/.test(source)],
-            ['Language toggle uses one native listener (no inline handler)', !/id="langBtn"[^>]*onclick=/.test(source) && /languageButton\.addEventListener\("click"/.test(source) && /window\.sekkaToggleLanguage=function/.test(source)],
+            ['Language toggle uses delegated capture listener (no inline handler)', !/id="langBtn"[^>]*onclick=/.test(source) && /window\.addEventListener\("click",function\(event\)/.test(source) && /target\.closest\?target\.closest\("#langBtn"\)/.test(source) && /window\.sekkaToggleLanguage=function/.test(source)],
             ['Persistent light/dark theme control', /sekka-theme/.test(source) && /themeBtn/.test(source)],
             ['Admin limits endpoint', /\/api\/admin\/limits/.test(source)],
             ['Premium responsive layout', /SEKKA Premium UI system/.test(source) && /prefers-reduced-motion/.test(source)],
