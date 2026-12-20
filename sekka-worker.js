@@ -307,7 +307,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #8acdb8;outline-offset:3p
 </style>
 </head>
 <body>
-<header><div class="shell head"><a class="brand" href="/"><svg class="logo" viewBox="0 0 48 48" width="38" height="38" role="img" aria-label="سكة"><rect width="48" height="48" rx="12" fill="#0b6b4f"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#0b6b4f" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4.5"/><circle cx="27" cy="11" r="4.5" fill="#d8f36a"/></svg> سِكّة</a><div class="head-tools" aria-label="أدوات الموقع"><a class="head-tool search-nav" href="/search" aria-label="بحث" title="بحث">⌕<span>بحث</span></a><button type="button" class="head-tool" id="langBtn" onclick="return window.sekkaToggleLanguage&&window.sekkaToggleLanguage()" aria-label="تغيير اللغة" title="العربية / English">EN</button><button type="button" class="head-tool" id="themeBtn" aria-label="تبديل السطوع" title="تبديل الوضع الفاتح والداكن">◐</button></div>
+<header><div class="shell head"><a class="brand" href="/"><svg class="logo" viewBox="0 0 48 48" width="38" height="38" role="img" aria-label="سكة"><rect width="48" height="48" rx="12" fill="#0b6b4f"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#0b6b4f" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4.5"/><circle cx="27" cy="11" r="4.5" fill="#d8f36a"/></svg> سِكّة</a><div class="head-tools" aria-label="أدوات الموقع"><a class="head-tool search-nav" href="/search" aria-label="بحث" title="بحث">⌕<span>بحث</span></a><button type="button" class="head-tool" id="langBtn" aria-label="تغيير اللغة" title="العربية / English">EN</button><button type="button" class="head-tool" id="themeBtn" aria-label="تبديل السطوع" title="تبديل الوضع الفاتح والداكن">◐</button></div>
 <nav aria-label="التنقل"><a href="#home" class="active">الرئيسية</a><a href="#services">الخدمات</a><a href="#catalog">بيانات السيارات</a><a href="#ai">الميكانيكي الذكي</a><a href="#garage">جراجي</a><a href="#emergency">طوارئ</a><a href="#guide">دليل الأعطال</a><a href="#tools">حاسبات</a><a href="#request" class="cta">اطلب خدمة</a></nav></div></header>
 <main class="shell">
 <div class="hero" id="home"><div><span class="eyebrow">● مساعدك في طريق الصيانة</span><h1>عربيتك محتاجة صيانة؟<br><span>خليك في السكة الصح.</span></h1><p class="lead">حدد بيانات سيارتك، اعرف معلوماتها الأساسية، وابعت طلبك بسهولة. سكة بتسهّل التواصل بينك وبين الورشة.</p><div class="hero-actions"><a class="btn" href="/services">شوف الخدمات ←</a><a class="btn secondary" href="/catalog">ابحث عن سيارتك</a></div></div>
@@ -573,6 +573,27 @@ function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزي
   translateTimer=setTimeout(function(){translateTimer=0;if(document.documentElement.lang==="en")translate(document.body,"en")},160);
  });
  observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
+<script>
+(function(){
+  function applyTheme(theme){
+    var dark=theme==="dark";
+    document.documentElement.dataset.theme=dark?"dark":"light";
+    try{localStorage.setItem("sekka-theme",dark?"dark":"light")}catch(e){}
+    var b=document.getElementById("themeBtn");
+    if(b){b.textContent=dark?"☀":"◐";b.setAttribute("aria-label",dark?"Switch to light mode":"Switch to dark mode");b.setAttribute("aria-pressed",dark?"true":"false");}
+  }
+  var saved="light";
+  try{saved=localStorage.getItem("sekka-theme")==="dark"?"dark":"light"}catch(e){}
+  applyTheme(saved);
+  document.addEventListener("click",function(ev){
+    var b=ev.target&&ev.target.closest?ev.target.closest("#themeBtn"):null;
+    if(!b)return;
+    ev.preventDefault();ev.stopPropagation();
+    applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+  },true);
 })();
 </script>
 </body></html>`;
