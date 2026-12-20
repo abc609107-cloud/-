@@ -420,12 +420,12 @@ a:focus-visible,button:focus-visible{outline:3px solid #8acdb8;outline-offset:3p
 const $ = id => document.getElementById(id) || document.createElement("div");
 let TSKEY="";fetch("/api/config").then(r=>r.json()).then(c=>{if(c.turnstile){TSKEY=c.turnstile;const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.async=true;document.head.append(s)}}).catch(()=>{});
 const getTs=()=>new Promise((res,rej)=>{if(!TSKEY)return res("");if(!window.turnstile)return rej(new Error("جارٍ تحميل التحقق الأمني، حاول بعد ثوانٍ."));const h=document.createElement("div");h.style.cssText="position:fixed;bottom:16px;left:16px;z-index:99";document.body.append(h);let id;const fin=(f,v)=>{try{window.turnstile.remove(id)}catch(e){}h.remove();f(v)};id=window.turnstile.render(h,{sitekey:TSKEY,appearance:"interaction-only",callback:t=>fin(res,t),"error-callback":()=>fin(rej,new Error("فشل التحقق الأمني، أعد تحميل الصفحة.")),"timeout-callback":()=>fin(rej,new Error("انتهت مهلة التحقق، حاول تاني."))})});
-const json = async (url, options={}) => { const r=await fetch(url,options); const j=await r.json().catch(()=>({error:"استجابة غير مفهومة"})); if(!r.ok) throw new Error(j.error||"حدث خطأ"); return j; };
+const json = async (url, options={}) => { const r=await fetch(url,{...options,cache:"no-store"}); const j=await r.json().catch(()=>({error:"استجابة غير مفهومة"})); if(!r.ok) throw new Error(j.error||("خطأ HTTP "+r.status)); return j; };
 const setStatus=(id,msg,kind="")=>{const el=$(id);el.textContent=msg;el.className="status "+kind;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let catalogCache={makes:[],models:[],years:[],engines:[]};
 function options(el, rows, placeholder, valueKey="name"){el.replaceChildren(new Option(placeholder,""));rows.forEach(x=>el.add(new Option(x[valueKey],x[valueKey])));el.disabled=!rows.length;}
-async function loadMakes(){if(!document.getElementById("make")&&!document.getElementById("rMake"))return;try{const d=await json("/api/catalog");catalogCache.makes=d.makes||[];["make","rMake"].forEach(i=>{const el=document.getElementById(i);if(el)options(el,catalogCache.makes,"اختر الماركة")});}catch(e){const mk=document.getElementById("make");if(mk)mk.innerHTML='<option value="">تعذر تحميل الكتالوج</option>';setStatus("catalogStatus","تأكد من ربط قاعدة D1 وتشغيل ملف schema.sql","error");}}
+async function loadMakes(){if(!document.getElementById("make")&&!document.getElementById("rMake"))return;const mk=document.getElementById("make");try{if(mk){mk.disabled=true;mk.replaceChildren(new Option("جارٍ تحميل الماركات...",""));}setStatus("catalogStatus","جارٍ تحميل الماركات من قاعدة البيانات...");const d=await json("/api/catalog");if(!Array.isArray(d.makes))throw new Error(d.error||"استجابة الكتالوج غير صحيحة");catalogCache.makes=d.makes;["make","rMake"].forEach(i=>{const el=document.getElementById(i);if(el)options(el,catalogCache.makes,catalogCache.makes.length?"اختر الماركة":"لا توجد ماركات مسجلة")});if(!catalogCache.makes.length)setStatus("catalogStatus","قاعدة البيانات متصلة، لكن جدول السيارات لا يحتوي على ماركات نشطة. راجع بيانات vehicle_models.","error");else setStatus("catalogStatus","تم تحميل "+catalogCache.makes.length+" ماركة بنجاح","ok");}catch(e){if(mk){mk.disabled=true;mk.replaceChildren(new Option("تعذر تحميل الماركات — أعد المحاولة",""));}setStatus("catalogStatus","فشل تحميل الماركات: "+e.message,"error");}}
 let catalogSuggestTimer=0;
 const catalogSearch=document.getElementById("catalogSearch");
 const catalogSuggestions=document.getElementById("catalogSuggestions");
@@ -1353,22 +1353,37 @@ export default {
         const make = clean(url.searchParams.get("make"), 80);
         const model = clean(url.searchParams.get("model"), 100);
         const year = Number(url.searchParams.get("year"));
+        // Compatibility: older D1 copies may have vehicle_models without the active column.
+        const runCatalog = async (withActive, stage) => {
+          const active = withActive ? "active = 1 AND " : "";
+          if (stage === "makes") return env.DB.prepare("SELECT DISTINCT make AS name FROM vehicle_models WHERE " + active + "make <> '' ORDER BY make").all();
+          if (stage === "models") return env.DB.prepare("SELECT DISTINCT model AS name FROM vehicle_models WHERE " + active + "make = ? ORDER BY model").bind(make).all();
+          if (stage === "years") return env.DB.prepare("SELECT MIN(year_from) AS first_year, MAX(year_to) AS last_year FROM vehicle_models WHERE " + active + "make = ? AND model = ?").bind(make, model).first();
+          return env.DB.prepare("SELECT engine_options FROM vehicle_models WHERE " + active + "make = ? AND model = ? AND ? BETWEEN year_from AND year_to LIMIT 1").bind(make, model, year).first();
+        };
+        const queryCatalog = async stage => {
+          try { return await runCatalog(true, stage); }
+          catch (err) {
+            if (!/no such column:\s*active/i.test(String(err))) throw err;
+            return await runCatalog(false, stage);
+          }
+        };
         if (!make) {
-          const rows = await env.DB.prepare("SELECT DISTINCT make AS name FROM vehicle_models WHERE active = 1 ORDER BY make").all();
-          return reply({ makes: rows.results || [] }, 200, { "cache-control": "public, max-age=300" });
+          const rows = await queryCatalog("makes");
+          return reply({ makes: rows.results || [] }, 200, { "cache-control": "no-store" });
         }
         if (!model) {
-          const rows = await env.DB.prepare("SELECT DISTINCT model AS name FROM vehicle_models WHERE active = 1 AND make = ? ORDER BY model").bind(make).all();
-          return reply({ models: rows.results || [] }, 200, { "cache-control": "public, max-age=300" });
+          const rows = await queryCatalog("models");
+          return reply({ models: rows.results || [] }, 200, { "cache-control": "no-store" });
         }
         if (!Number.isInteger(year) || year < 1950 || year > 2035) {
-          const rows = await env.DB.prepare("SELECT MIN(year_from) AS first_year, MAX(year_to) AS last_year FROM vehicle_models WHERE active = 1 AND make = ? AND model = ?").bind(make, model).first();
+          const rows = await queryCatalog("years");
           if (!rows || rows.first_year == null) return reply({ years: [] });
           const years = [];
           for (let y = rows.last_year; y >= rows.first_year; y--) years.push(y);
-          return reply({ years }, 200, { "cache-control": "public, max-age=300" });
+          return reply({ years }, 200, { "cache-control": "no-store" });
         }
-        const row = await env.DB.prepare("SELECT engine_options FROM vehicle_models WHERE active = 1 AND make = ? AND model = ? AND ? BETWEEN year_from AND year_to LIMIT 1").bind(make, model, year).first();
+        const row = await queryCatalog("engines");
         if (!row) return reply({ engines: ["غير محدد"] });
         let engines = ["غير محدد"];
         try { engines = [...new Set(["غير محدد", ...JSON.parse(row.engine_options || "[]")])]; } catch {}
