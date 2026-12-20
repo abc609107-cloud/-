@@ -335,10 +335,10 @@ function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزي
  const attrs=["placeholder","aria-label","title"];
  function translate(root,lang){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
-  while((n=walker.nextNode())){if(!n.nodeValue.trim())continue;const raw=n.__sekkaOriginal??n.nodeValue;if(!n.__sekkaOriginal)n.__sekkaOriginal=raw;const key=raw.trim();if(lang==="en"&&dict[key])n.nodeValue=raw.replace(key,dict[key]);else n.nodeValue=raw;}
-  root.querySelectorAll("input,textarea,button,a,select").forEach(el=>attrs.forEach(a=>{const raw=el.getAttribute(a);if(!raw)return;if(!el.dataset["sekka"+a])el.dataset["sekka"+a]=raw;const original=el.dataset["sekka"+a];if(lang==="en"&&dict[original])el.setAttribute(a,dict[original]);else el.setAttribute(a,original)}));
+  while((n=walker.nextNode())){if(!n.nodeValue.trim())continue;const raw=n.__sekkaOriginal??n.nodeValue;if(!n.__sekkaOriginal)n.__sekkaOriginal=raw;const key=raw.trim();const next=lang==="en"&&dict[key]?raw.replace(key,dict[key]):raw;if(n.nodeValue!==next)n.nodeValue=next;}
+  root.querySelectorAll("input,textarea,button,a,select").forEach(el=>attrs.forEach(a=>{const raw=el.getAttribute(a);if(!raw)return;if(!el.dataset["sekka"+a])el.dataset["sekka"+a]=raw;const original=el.dataset["sekka"+a];const next=lang==="en"&&dict[original]?dict[original]:original;if(el.getAttribute(a)!==next)el.setAttribute(a,next)}));
  }
- function set(lang){const en=lang==="en";document.documentElement.lang=en?"en":"ar";document.documentElement.dir=en?"ltr":"rtl";document.documentElement.dataset.lang=lang;try{localStorage.setItem("sekka-lang",lang)}catch(e){}translate(document.body,lang);const b=document.getElementById("langBtn");if(b)b.textContent=en?"عربي":"EN";document.querySelectorAll("nav a").forEach(a=>{const raw=a.dataset.sekkaNav||a.textContent.trim();if(!a.dataset.sekkaNav)a.dataset.sekkaNav=raw;if(en&&dict[raw])a.textContent=dict[raw];else a.textContent=raw});}
+ function set(lang){const en=lang==="en";document.documentElement.lang=en?"en":"ar";document.documentElement.dir=en?"ltr":"rtl";document.documentElement.dataset.lang=lang;try{localStorage.setItem("sekka-lang",lang)}catch(e){}translate(document.body,lang);const b=document.getElementById("langBtn");if(b)b.textContent=en?"عربي":"EN";}
  const initial=(()=>{try{return localStorage.getItem("sekka-lang")==="en"?"en":"ar"}catch(e){return "ar"}})();
  set(initial);
  const b=document.getElementById("langBtn");if(b)b.addEventListener("click",()=>set(document.documentElement.lang==="ar"?"en":"ar"));
