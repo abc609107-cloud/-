@@ -191,7 +191,7 @@ function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزي
 const NAV = [["/", "الرئيسية"], ["/services", "الخدمات"], ["/catalog", "بيانات السيارات"], ["/ai", "الميكانيكي الذكي"], ["/garage", "جراجي"], ["/emergency", "طوارئ"], ["/guide", "دليل الأعطال"], ["/tools", "حاسبات"]];
 const CTA_HTML = '<section id="cta"><div class="card" style="text-align:center"><h2 style="margin-top:0">جاهز تطلب خدمة؟</h2><p>اختار الخدمة وابعت بياناتك، وهنتواصل معاك.</p><a class="btn" href="/request">اطلب خدمة ←</a></div></section>\n';
 const PAGES = {
-  "/": { parts: ["hero", "partners", "perks", "featured", "guides", "how", "cta"] },
+  "/": { parts: ["hero", "partners", "invite"] },
   "/services": { title: "الخدمات", desc: "كل خدمات سكة: ميكانيكا، تكييف، كهرباء، سمكرة، ونش، قطع غيار، بطاريات، تأمين وتراخيص وأكتر.", parts: ["services", "cta"] },
   "/catalog": { title: "بيانات السيارات", desc: "ابحث عن بيانات سيارتك بالماركة والموديل والسنة، وشوف أكواد الأعطال ومعلومات الصيانة.", parts: ["catalog", "cta"] },
   "/ai": { title: "الميكانيكي الذكي", desc: "اسأل الميكانيكي الذكي عن أي عطل في سيارتك واحصل على إرشاد مبدئي.", parts: ["ai", "cta"] },
