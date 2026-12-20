@@ -571,14 +571,23 @@ function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزي
   const b=document.getElementById("langBtn");if(b){b.textContent=en?"AR":"EN";b.setAttribute("aria-label",en?"Switch to Arabic":"Switch to English");b.setAttribute("title",en?"Switch language to Arabic":"Switch language to English");b.setAttribute("aria-pressed",en?"true":"false");}
  }
  window.sekkaToggleLanguage=function(){set(document.documentElement.lang==="ar"?"en":"ar");return false;};
- const languageButton=document.getElementById("langBtn");
- if(languageButton&&!languageButton.dataset.sekkaLanguageBound){
-  languageButton.dataset.sekkaLanguageBound="1";
-  languageButton.addEventListener("click",function(event){event.preventDefault();window.sekkaToggleLanguage();});
+ // Delegated capture handler survives header re-rendering and prevents other
+ // navigation handlers from swallowing the language-button click.
+ if(!document.documentElement.dataset.sekkaLanguageDelegated){
+  document.documentElement.dataset.sekkaLanguageDelegated="1";
+  document.addEventListener("click",function(event){
+   const target=event.target;
+   const button=target&&target.closest?target.closest("#langBtn"):null;
+   if(!button)return;
+   event.preventDefault();
+   event.stopPropagation();
+   const current=document.documentElement.lang==="en"?"en":"ar";
+   set(current==="ar"?"en":"ar");
+  },true);
  }
  const initial=(()=>{try{return localStorage.getItem("sekka-lang")==="en"?"en":"ar"}catch(e){return "ar"}})();
  set(initial);
- // The button calls sekkaToggleLanguage directly; no second click handler is registered.
+ // Language changes are handled by the delegated capture listener above.
  let translateTimer=0;
  const observer=new MutationObserver(function(records){
   if(document.documentElement.lang!=="en"||translateTimer)return;
