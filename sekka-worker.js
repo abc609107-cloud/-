@@ -330,7 +330,23 @@ function gcalc(){const v=i=>+$(i).value||0;$("g-trip").textContent="البنزي
  "التذكيرات":"Reminders","الصيانة والمصاريف":"Maintenance & expenses","فعّل الإشعارات":"Enable notifications","طلب خدمة":"Service request","الاسم":"Name","رقم الموبايل":"Phone number","الخدمة المطلوبة":"Requested service","المنطقة / العنوان":"Area / address","وصف المشكلة (اختياري)":"Problem description (optional)","احفظ وجهّز الطلب":"Save and prepare request",
  "ابحث عن سيارتك":"Find your car","الكل":"All","صيانة وإصلاح":"Repair & maintenance","عناية ومظهر":"Care & appearance","طوارئ ونقل":"Roadside & transport","قطع وإكسسوارات":"Parts & accessories","بيع وأوراق":"Sales & paperwork",
  "أرقام الطوارئ":"Emergency numbers","الإسعاف":"Ambulance","الشرطة":"Police","المطافي":"Fire service","حاسب تكلفة المشوار":"Trip cost calculator",
- "المواصفات الفنية":"Technical specifications","جدول الصيانة":"Maintenance schedule","مكونات وأنظمة السيارة":"Vehicle systems & components","بحث":"Search","رجوع خطوة":"Back one step","إعادة التشخيص":"Restart diagnosis","مسار التشخيص":"Diagnostic flow","الخطوة ":"Step "
+ "المواصفات الفنية":"Technical specifications","جدول الصيانة":"Maintenance schedule","مكونات وأنظمة السيارة":"Vehicle systems & components","بحث":"Search","رجوع خطوة":"Back one step","إعادة التشخيص":"Restart diagnosis","مسار التشخيص":"Diagnostic flow","الخطوة ":"Step ",
+ "إيه المشكلة اللي بتواجهها؟":"What problem are you experiencing?",
+ "العربية مش بتدور":"The car won't start","لمبة المحرك (Check Engine) منورة":"Check Engine light is on","حرارة المحرك عالية":"Engine overheating","صوت أو ضعف في الفرامل":"Brake noise or weak braking",
+ "لما بتشغّل العربية بيحصل إيه؟":"What happens when you try to start the car?",
+ "مفيش حاجة، واللمبات والشاشة مطفية":"Nothing happens; the lights and display are off","المارش بيلف ضعيف أو بيطقطق":"The starter turns slowly or clicks","المارش بيلف عادي بس المحرك مبيشتغلش":"The starter turns normally but the engine won't start",
+ "في بنزين كفاية في التنك؟":"Is there enough fuel in the tank?","أيوه فيه بنزين":"Yes, there is fuel","التنك فاضي تقريباً":"The tank is nearly empty",
+ "لمبة المحرك ثابتة ولا بتفلّش (بتنبض)؟":"Is the Check Engine light steady or flashing?","بتفلّش":"Flashing","ثابتة":"Steady",
+ "العربية بتتصرف طبيعي؟":"Does the car drive normally?","أيوه طبيعية":"Yes, it feels normal","لا، فيه اهتزاز أو فقد قوة أو دخان":"No; vibration, power loss, or smoke",
+ "إبرة الحرارة في الأحمر أو فيه بخار طالع؟":"Is the temperature gauge in the red, or is steam visible?","أيوه":"Yes","الحرارة عالية بس مفيش بخار":"The temperature is high, but there is no steam",
+ "إحساس الفرامل عامل إزاي؟":"How do the brakes feel?","البدال بينزل لآخره أو الفرامل ضعيفة جداً":"The pedal sinks to the floor or braking is very weak","صوت صفير أو احتكاك مع الفرامل":"Squealing or grinding while braking",
+ "غالباً مشكلة بطارية أو توصيلات كهرباء":"Likely battery or electrical connection issue",
+ "مشكلة في الوقود أو الإشعال أو حساسات التشغيل":"Possible fuel, ignition, or engine sensor issue","نفاد الوقود":"Out of fuel",
+ "احتمال مسفاير شديد":"Possible severe engine misfire","عطل بسيط غالباً يحتاج قراءة كود":"Possible minor fault; read the trouble code",
+ "عطل واضح يؤثر على القيادة":"Fault affecting drivability","سخونة زائدة، خطر على المحرك":"Severe overheating; engine damage risk",
+ "ارتفاع حرارة يحتاج فحص نظام التبريد":"High temperature; cooling system inspection needed",
+ "خلل خطير في نظام الفرامل":"Serious brake system fault","غالباً تيل الفرامل خلص أو متسخ":"Brake pads may be worn or contaminated",
+ "أضف للتقرير":"Add to report","نتيجة شجرة التشخيص: ":"Diagnostic flow result: ","الخطورة: ":"Severity: "
  };
  const attrs=["placeholder","aria-label","title"];
  function translate(root,lang){
