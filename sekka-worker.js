@@ -115,10 +115,21 @@ nav a.search-nav:first-letter{font-size:22px}
 nav a.search-nav span{font-size:13px}
 #langBtn{min-width:48px;height:42px;font-size:14px!important;padding:0 12px!important;cursor:pointer;touch-action:manipulation}
 @media(max-width:700px){nav{gap:8px;padding:9px 0}nav a.search-nav{min-width:76px;height:46px;padding:0 14px;font-size:15px}nav a.search-nav span{font-size:14px}#langBtn{min-width:54px;height:46px;font-size:15px!important}}
+
+/* Keep the global utility controls beside the SEKKA brand in the sticky header. */
+.head{justify-content:flex-start;gap:14px}
+.head-tools{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.head-tool{height:42px;min-width:44px;padding:0 11px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--green);font-size:15px;font-weight:850;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.head-tool.search-nav{min-width:70px;font-size:23px}
+.head-tool.search-nav span{font-size:13px}
+.head-tool:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.head>nav{margin-inline-start:auto;min-width:0}
+@media(max-width:900px){.head{flex-wrap:wrap;gap:8px;padding:8px 0}.head-tools{order:2}.head>nav{order:3;width:100%;overflow-x:auto;white-space:nowrap;justify-content:flex-start;padding:4px 0 8px;scrollbar-width:thin}.head-tool{height:40px;min-width:42px}}
+@media(max-width:480px){.head{min-height:unset}.brand{font-size:22px}.head-tools{margin-inline-start:auto;gap:5px}.head-tool{height:39px;min-width:40px;padding:0 9px}.head-tool.search-nav{min-width:58px}.head-tool.search-nav span{font-size:12px}}
 </style>
 </head>
 <body>
-<header><div class="shell head"><a class="brand" href="/"><svg class="logo" viewBox="0 0 48 48" width="38" height="38" role="img" aria-label="سكة"><rect width="48" height="48" rx="12" fill="#0b6b4f"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#0b6b4f" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4.5"/><circle cx="27" cy="11" r="4.5" fill="#d8f36a"/></svg> سِكّة</a>
+<header><div class="shell head"><a class="brand" href="/"><svg class="logo" viewBox="0 0 48 48" width="38" height="38" role="img" aria-label="سكة"><rect width="48" height="48" rx="12" fill="#0b6b4f"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M13 39C13 28 35 27 35 18c0-4-3-7-8-7" fill="none" stroke="#0b6b4f" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4.5"/><circle cx="27" cy="11" r="4.5" fill="#d8f36a"/></svg> سِكّة</a><div class="head-tools" aria-label="أدوات الموقع"><a class="head-tool search-nav" href="/search" aria-label="بحث" title="بحث">⌕<span>بحث</span></a><button type="button" class="head-tool" id="langBtn" onclick="return window.sekkaToggleLanguage&&window.sekkaToggleLanguage()" aria-label="تغيير اللغة" title="العربية / English">EN</button><button type="button" class="head-tool" id="themeBtn" aria-label="تبديل السطوع" title="تبديل الوضع الفاتح والداكن">◐</button></div>
 <nav aria-label="التنقل"><a href="#home" class="active">الرئيسية</a><a href="#services">الخدمات</a><a href="#catalog">بيانات السيارات</a><a href="#ai">الميكانيكي الذكي</a><a href="#garage">جراجي</a><a href="#emergency">طوارئ</a><a href="#guide">دليل الأعطال</a><a href="#tools">حاسبات</a><a href="#request" class="cta">اطلب خدمة</a></nav></div></header>
 <main class="shell">
 <div class="hero" id="home"><div><span class="eyebrow">● مساعدك في طريق الصيانة</span><h1>عربيتك محتاجة صيانة؟<br><span>خليك في السكة الصح.</span></h1><p class="lead">حدد بيانات سيارتك، اعرف معلوماتها الأساسية، وابعت طلبك بسهولة. سكة بتسهّل التواصل بينك وبين الورشة.</p><div class="hero-actions"><a class="btn" href="/services">شوف الخدمات ←</a><a class="btn secondary" href="/catalog">ابحث عن سيارتك</a></div></div>
@@ -422,7 +433,7 @@ function buildPage(path) {
     })()
   };
   const body = cfg.parts.map(id => blocks[id] != null ? blocks[id] : sec(id)).join("\n");
-  const nav = '<nav aria-label="التنقل">' + NAV.map(([h, t]) => '<a href="' + h + '"' + (h === path ? ' class="active"' : "") + ">" + t + "</a>").join("") + '<a class="themebtn search-nav" href="/search" aria-label="بحث" title="بحث" style="display:grid;place-items:center;text-decoration:none">&#9906;<span>بحث</span></a><button type="button" class="themebtn" id="langBtn" onclick="return window.sekkaToggleLanguage&&window.sekkaToggleLanguage()" aria-label="Switch language" title="العربية / English" style="width:auto;padding:0 10px;border-radius:20px;font-size:12px;font-weight:800">EN</button><button type="button" class="themebtn" id="themeBtn" aria-label="تبديل الوضع الداكن والفاتح">◐</button><a href="/request" class="cta' + (path === "/request" ? " active" : "") + '">اطلب خدمة</a></nav>';
+  const nav = '<nav aria-label="التنقل">' + NAV.map(([h, t]) => '<a href="' + h + '"' + (h === path ? ' class="active"' : "") + ">" + t + "</a>").join("") + '<a href="/request" class="cta' + (path === "/request" ? " active" : "") + '">اطلب خدمة</a></nav>';
   let head = HTML.slice(0, mainAt).replace(/<nav aria-label="التنقل">[\s\S]*?<\/nav>/, nav);
   if (cfg.title) {
     head = head.replace(/<title>[\s\S]*?<\/title>/, "<title>" + cfg.title + " | سكة</title>").replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + cfg.desc + '">');
