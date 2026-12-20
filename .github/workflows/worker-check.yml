@@ -37,7 +37,12 @@ jobs:
             ['Diagnostic back action', /رجوع خطوة/.test(source)],
             ['Diagnostic restart action', /إعادة التشخيص/.test(source)],
             ['Admin language support', /adminLang/.test(source)],
-            ['AI assistant endpoint', /\/api\/ask/.test(source)]
+            ['AI assistant endpoint', /\\/api\\/ask/.test(source)],
+            ['Language toggle has a single click handler', !/id="langBtn"[^>]*onclick=/.test(source) && /sekkaToggleLanguage/.test(source)],
+            ['Persistent light/dark theme control', /sekka-theme/.test(source) && /themeBtn/.test(source)],
+            ['Admin limits endpoint', /\\/api\\/admin\\/limits/.test(source)],
+            ['Premium responsive layout', /SEKKA Premium UI system/.test(source) && /prefers-reduced-motion/.test(source)],
+            ['Safe VIN decoder integration', /vpic\\.nhtsa\\.dot\\.gov/.test(source)]
           ];
           let failed = false;
           for (const [name, ok] of checks) {
