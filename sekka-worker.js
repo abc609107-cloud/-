@@ -441,6 +441,24 @@ async function visitorKey(req) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
   return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
+async function getAppLimits(db) {
+  const defaults = { perVisitor: PER_VISITOR, perDay: PER_DAY, perRequests: PER_REQUESTS };
+  try {
+    await db.prepare("CREATE TABLE IF NOT EXISTS app_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const rows = await db.prepare("SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN ('ai_per_visitor','ai_per_day','service_requests_per_visitor')").all();
+    const map = Object.fromEntries((rows.results || []).map(x => [x.setting_key, Number(x.setting_value)]));
+    return {
+      perVisitor: Number.isInteger(map.ai_per_visitor) && map.ai_per_visitor >= 1 && map.ai_per_visitor <= 200 ? map.ai_per_visitor : defaults.perVisitor,
+      perDay: Number.isInteger(map.ai_per_day) && map.ai_per_day >= 1 && map.ai_per_day <= 10000 ? map.ai_per_day : defaults.perDay,
+      perRequests: Number.isInteger(map.service_requests_per_visitor) && map.service_requests_per_visitor >= 1 && map.service_requests_per_visitor <= 100 ? map.service_requests_per_visitor : defaults.perRequests
+    };
+  } catch (e) { console.log("app settings read", String(e)); return defaults; }
+}
+async function saveAppLimits(db, limits) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS app_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  const pairs = [["ai_per_visitor", limits.perVisitor], ["ai_per_day", limits.perDay], ["service_requests_per_visitor", limits.perRequests]];
+  await db.batch(pairs.map(([k, v]) => db.prepare("INSERT INTO app_settings(setting_key,setting_value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value, updated_at=CURRENT_TIMESTAMP").bind(k, String(v))));
+}
 async function takeLimit(db, key, limit) {
   const day = new Date().toISOString().slice(0, 10);
   const result = await db.prepare(
@@ -510,6 +528,7 @@ const ADMIN_HTML = String.raw`<!doctype html>
 <div class="card"><button id="refresh" type="button">تحديث</button><button id="out" type="button">خروج</button><select id="filter"><option value="all">كل الحالات</option><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="in_progress">قيد التنفيذ</option><option value="done">مكتمل</option><option value="cancelled">ملغي</option></select><p id="status"></p><div class="scroll"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>السيارة</th><th>الخدمة والمشكلة</th><th>المكان</th><th>الحالة</th></tr></thead><tbody id="rows"></tbody></table></div></div>
 <div class="card"><h2>الإعلانات والموردين</h2><form id="spForm"><input id="spName" maxlength="80" placeholder="اسم المعلن" required><input id="spCat" maxlength="40" placeholder="النوع (ورشة، قطع غيار...)"><input id="spDesc" maxlength="200" placeholder="وصف قصير"><input id="spPhone" placeholder="موبايل 01xxxxxxxxx"><input id="spLink" placeholder="رابط https:// (اختياري)"><button type="submit">إضافة</button></form><p id="spMsg"></p><div class="scroll"><table><tbody id="spRows"></tbody></table></div></div>
 <div class="card"><h2>نظرة عامة</h2><div class="stats" id="ovStats"></div><p id="ovLimits" class="error" style="color:#4d6359"></p></div>
+<div class="card"><h2>إعدادات حدود الاستخدام</h2><p>تعديل الحدود اليومية للمساعد الذكي وطلبات الخدمة. القيم تُحفظ في D1 ولا تحتاج إلى Migration يدوية.</p><form id="limitsForm"><label>عمليات الذكاء الاصطناعي لكل زائر يومياً<input id="limVisitor" type="number" min="1" max="200" required></label><label>إجمالي عمليات الذكاء الاصطناعي يومياً لكل الزوار<input id="limDay" type="number" min="1" max="10000" required></label><label>طلبات الخدمة لكل زائر يومياً<input id="limRequests" type="number" min="1" max="100" required></label><button type="submit">حفظ الحدود</button></form><p id="limMsg" role="status"></p></div>
 <div class="card"><h2>إدارة أكواد الأعطال</h2><p style="color:#4d6359;font-size:14px">أضف كود أو عدّله من مصدر موثوق. الأكواد المُدخلة هنا بتتعلّم بأنها من إدخال الإدارة.</p><form id="dtForm"><input id="dtId" type="hidden"><input id="dtCode" maxlength="5" placeholder="الكود مثل P0300" required><input id="dtTitle" maxlength="200" placeholder="الاسم / الوصف" required><input id="dtSys" maxlength="60" placeholder="النظام (محرك، فرامل...)"><select id="dtSev"><option>متوسط</option><option>منخفض</option><option>عالي</option></select><input id="dtMake" maxlength="60" placeholder="الماركة (فاضي = كود عام)"><input id="dtModel" maxlength="80" placeholder="الموديل (اختياري)"><input id="dtSym" maxlength="600" placeholder="أعراض / ملاحظات"><button type="submit">حفظ</button><button type="button" id="dtReset">جديد</button></form><p id="dtMsg"></p><input id="dtSearch" placeholder="ابحث في الأكواد"><table><tbody id="dtRows"></tbody></table></div></section>
 </main><script>
 (function(){
@@ -525,12 +544,13 @@ async function sapi(method,body){var opt={method:method,headers:{"authorization"
 async function spLoad(){try{var d=await sapi("GET");el("spRows").innerHTML=(d.sponsors||[]).map(function(x){return "<tr><td><b>"+esc(x.name)+"</b><br>"+esc(x.category||"")+"</td><td>"+esc(x.description||"")+"<br>"+esc(x.phone||"")+" "+esc(x.link||"")+"</td><td>"+(x.active?"ظاهر":"مخفي")+"</td><td><button data-sp='"+esc(x.id)+"' data-a='"+(x.active?0:1)+"' type='button'>"+(x.active?"إخفاء":"إظهار")+"</button><button data-sp='"+esc(x.id)+"' data-del='1' type='button' style='background:#b42318'>حذف</button></td></tr>"}).join("")||"<tr><td>مفيش إعلانات.</td></tr>";Array.prototype.forEach.call(document.querySelectorAll("button[data-sp]"),function(b){b.onclick=async function(){try{if(b.getAttribute("data-del"))await sapi("PATCH",{id:b.getAttribute("data-sp"),delete:true});else await sapi("PATCH",{id:b.getAttribute("data-sp"),active:b.getAttribute("data-a")==="1"});spLoad()}catch(e){el("spMsg").textContent=e.message}}})}catch(e){el("spMsg").textContent=e.message}}
 el("spForm").onsubmit=async function(ev){ev.preventDefault();try{await sapi("POST",{name:el("spName").value,category:el("spCat").value,description:el("spDesc").value,phone:el("spPhone").value,link:el("spLink").value});el("spForm").reset();el("spMsg").textContent="تمت الإضافة";spLoad()}catch(e){el("spMsg").textContent=e.message}};
 async function gapi(path,method,body){var opt={method:method||"GET",headers:{"authorization":"Bearer "+token,"content-type":"application/json"}};if(body)opt.body=JSON.stringify(body);var r=await fetch(path,opt);var d=await r.json().catch(function(){return {error:"استجابة غير مفهومة"}});if(!r.ok)throw new Error(d.error||"خطأ");return d}
-async function ovLoad(){try{var d=await gapi("/api/admin/overview");var L=[["الطلبات",d.requests],["أكواد الأعطال",d.dtc],["أكواد من الإدارة",d.dtcManual],["أسئلة AI اليوم",d.aiToday],["أسئلة AI آخر 7 أيام",d.aiWeek],["زوار AI اليوم",d.visitors],["إعلانات فعّالة",d.sponsors]];el("ovStats").innerHTML=L.map(function(x){return "<div class=\"stat\">"+esc(x[0])+": <b>"+esc(x[1])+"</b></div>"}).join("");el("ovLimits").textContent="حدود الاستخدام الحالية (من الكود): "+d.limits.perVisitor+" سؤال AI لكل زائر، "+d.limits.perDay+" في اليوم لكل الزوار، "+d.limits.perRequests+" طلبات صيانة لكل زائر. تغييرها من ثوابت أعلى sekka-worker.js."}catch(e){}}
+async function ovLoad(){try{var d=await gapi("/api/admin/overview");var L=[["الطلبات",d.requests],["أكواد الأعطال",d.dtc],["أكواد من الإدارة",d.dtcManual],["أسئلة AI اليوم",d.aiToday],["أسئلة AI آخر 7 أيام",d.aiWeek],["زوار AI اليوم",d.visitors],["إعلانات فعّالة",d.sponsors]];el("ovStats").innerHTML=L.map(function(x){return "<div class=\"stat\">"+esc(x[0])+": <b>"+esc(x[1])+"</b></div>"}).join("");el("ovLimits").textContent="حدود الاستخدام الحالية محفوظة في قاعدة البيانات (أو القيم الافتراضية عند عدم وجود إعدادات).";el("limVisitor").value=d.limits.perVisitor;el("limDay").value=d.limits.perDay;el("limRequests").value=d.limits.perRequests;}catch(e){}}
 var dtItems=[];
 async function dtLoad(){try{var d=await gapi("/api/admin/dtc?q="+encodeURIComponent(el("dtSearch").value));dtItems=d.items||[];el("dtRows").innerHTML=dtItems.map(function(x,i){return "<tr><td><b>"+esc(x.code)+"</b></td><td>"+esc(x.title)+"<br><small>"+esc(x.make||"عام")+" "+esc(x.model||"")+" · "+esc(x.severity)+"</small></td><td><button type=\"button\" data-e=\""+i+"\">تعديل</button> <button type=\"button\" data-d=\""+x.id+"\">حذف</button></td></tr>"}).join("")}catch(e){el("dtMsg").textContent=e.message}}
 el("dtRows").onclick=async function(ev){var t=ev.target;if(t.dataset.e!=null){var x=dtItems[Number(t.dataset.e)];el("dtId").value=x.id;el("dtCode").value=x.code;el("dtTitle").value=x.title;el("dtSys").value=x.system;el("dtSev").value=x.severity;el("dtMake").value=x.make;el("dtModel").value=x.model;el("dtSym").value=x.symptoms;window.scrollTo(0,el("dtForm").offsetTop)}else if(t.dataset.d){if(!window.confirm("حذف الكود؟"))return;try{await gapi("/api/admin/dtc","DELETE",{id:Number(t.dataset.d)});dtLoad();ovLoad()}catch(e){el("dtMsg").textContent=e.message}}};
 el("dtForm").onsubmit=async function(ev){ev.preventDefault();try{await gapi("/api/admin/dtc","POST",{id:el("dtId").value,code:el("dtCode").value,title:el("dtTitle").value,system:el("dtSys").value,severity:el("dtSev").value,make:el("dtMake").value,model:el("dtModel").value,symptoms:el("dtSym").value});el("dtForm").reset();el("dtId").value="";el("dtMsg").textContent="تم الحفظ";dtLoad();ovLoad()}catch(e){el("dtMsg").textContent=e.message}};
-el("dtReset").onclick=function(){el("dtForm").reset();el("dtId").value=""};el("dtSearch").oninput=function(){clearTimeout(window.__dt);window.__dt=setTimeout(dtLoad,350)};
+el("dtReset").onclick=function(){el("dtForm").reset();el("dtId").value=""};
+el("limitsForm").onsubmit=async function(ev){ev.preventDefault();el("limMsg").textContent="جارٍ حفظ الحدود...";try{var d=await gapi("/api/admin/limits","POST",{perVisitor:Number(el("limVisitor").value),perDay:Number(el("limDay").value),perRequests:Number(el("limRequests").value)});el("limMsg").textContent="تم حفظ الحدود الجديدة بنجاح.";el("ovLimits").textContent="الحدود الحالية: "+d.limits.perVisitor+" لكل زائر، "+d.limits.perDay+" إجمالي يومي، "+d.limits.perRequests+" طلبات خدمة لكل زائر."}catch(e){el("limMsg").textContent=e.message}};el("dtSearch").oninput=function(){clearTimeout(window.__dt);window.__dt=setTimeout(dtLoad,350)};
 el("refresh").onclick=function(){load();spLoad();ovLoad();dtLoad()};el("out").onclick=logout;el("filter").onchange=render;
 if(token){el("login").style.display="none";el("app").style.display="block";load();spLoad();ovLoad();dtLoad()}
 
@@ -538,7 +558,7 @@ if(token){el("login").style.display="none";el("app").style.display="block";load(
 var adminDict={
 "لوحة تحكم سِكّة":"SEKKA Admin Dashboard","أدخل رمز الإدارة ADMIN_TOKEN":"Enter the ADMIN_TOKEN","رمز الإدارة":"Admin token","دخول":"Sign in","كل الطلبات:":"All requests:","جديدة:":"New:","مكتملة:":"Completed:",
 "تحديث":"Refresh","خروج":"Log out","كل الحالات":"All statuses","جديد":"New","تم التواصل":"Contacted","قيد التنفيذ":"In progress","مكتمل":"Completed","ملغي":"Cancelled","التاريخ":"Date","العميل":"Customer","السيارة":"Vehicle","الخدمة والمشكلة":"Service & issue","المكان":"Location","الحالة":"Status","لا توجد طلبات.":"No requests found.",
-"الإعلانات والموردين":"Sponsors & providers","اسم المعلن":"Sponsor name","النوع (ورشة، قطع غيار...)":"Type (workshop, parts...)","وصف قصير":"Short description","موبايل 01xxxxxxxxx":"Mobile number","رابط https:// (اختياري)":"HTTPS link (optional)","إضافة":"Add","نظرة عامة":"Overview","إدارة أكواد الأعطال":"Manage fault codes",
+"الإعلانات والموردين":"Sponsors & providers","اسم المعلن":"Sponsor name","النوع (ورشة، قطع غيار...)":"Type (workshop, parts...)","وصف قصير":"Short description","موبايل 01xxxxxxxxx":"Mobile number","رابط https:// (اختياري)":"HTTPS link (optional)","إضافة":"Add","نظرة عامة":"Overview","إدارة أكواد الأعطال":"Manage fault codes","إعدادات حدود الاستخدام":"Usage limits","عمليات الذكاء الاصطناعي لكل زائر يومياً":"Daily AI operations per visitor","إجمالي عمليات الذكاء الاصطناعي يومياً لكل الزوار":"Total daily AI operations","طلبات الخدمة لكل زائر يومياً":"Daily service requests per visitor","حفظ الحدود":"Save limits",
 "أضف كود أو عدّله من مصدر موثوق. الأكواد المُدخلة هنا بتتعلّم بأنها من إدخال الإدارة.":"Add or edit a code using a trusted source. Admin-entered codes are marked accordingly.",
 "الكود مثل P0300":"Code, e.g. P0300","الاسم / الوصف":"Title / description","النظام (محرك، فرامل...)":"System (engine, brakes...)","متوسط":"Medium","منخفض":"Low","عالي":"High","الماركة (فاضي = كود عام)":"Make (blank = generic)","الموديل (اختياري)":"Model (optional)","أعراض / ملاحظات":"Symptoms / notes","حفظ":"Save","جديد":"New","ابحث في الأكواد":"Search codes","ظاهر":"Visible","مخفي":"Hidden","إخفاء":"Hide","إظهار":"Show","حذف":"Delete","تعديل":"Edit","عام":"General","تم تحميل البيانات":"Data loaded","جارٍ تحميل الطلبات...":"Loading requests...","جارٍ التحقق...":"Verifying...","أدخل رمز الإدارة أولاً":"Enter the admin token first","تمت الإضافة":"Added successfully","تم الحفظ":"Saved successfully","مفيش إعلانات.":"No sponsors yet.","حذف الكود؟":"Delete this code?","الطلبات":"Requests","أكواد الأعطال":"Fault codes","أكواد من الإدارة":"Admin-entered codes","أسئلة AI اليوم":"AI questions today","أسئلة AI آخر 7 أيام":"AI questions in last 7 days","زوار AI اليوم":"AI visitors today","إعلانات فعّالة":"Active sponsors"
 };
@@ -944,6 +964,7 @@ export default {
       if (path === "/api/admin/overview" && req.method === "GET") {
         if (!isAdmin(req, env)) return reply({ error: "غير مصرح" }, 401);
         const day = new Date().toISOString().slice(0, 10), week = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+        const limits = await getAppLimits(env.DB);
         const one = async (sql, ...a) => { try { const x = await env.DB.prepare(sql).bind(...a).first(); return Number(x && x.n) || 0; } catch { return 0; } };
         const [requests, dtc, dtcManual, aiToday, aiWeek, visitors, sponsors] = await Promise.all([
           one("SELECT COUNT(*) AS n FROM service_requests"),
@@ -954,7 +975,21 @@ export default {
           one("SELECT COUNT(*) AS n FROM ai_usage WHERE usage_day=? AND usage_key NOT IN ('all') AND usage_key NOT LIKE 'req:%' AND usage_key NOT LIKE 'vin:%'", day),
           one("SELECT COUNT(*) AS n FROM sponsors WHERE active=1")
         ]);
-        return reply({ requests, dtc, dtcManual, aiToday, aiWeek, visitors, sponsors, limits: { perVisitor: PER_VISITOR, perDay: PER_DAY, perRequests: PER_REQUESTS } });
+        return reply({ requests, dtc, dtcManual, aiToday, aiWeek, visitors, sponsors, limits });
+      }
+
+      if (path === "/api/admin/limits") {
+        if (!isAdmin(req, env)) return reply({ error: "غير مصرح" }, 401);
+        if (req.method === "GET") return reply({ limits: await getAppLimits(env.DB) });
+        if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+        const b = await req.json().catch(() => null);
+        const values = [Number(b?.perVisitor), Number(b?.perDay), Number(b?.perRequests)];
+        if (!values.every(Number.isInteger) || values[0] < 1 || values[0] > 200 || values[1] < 1 || values[1] > 10000 || values[2] < 1 || values[2] > 100) {
+          return reply({ error: "قيم الحدود غير صحيحة. المسموح: 1–200 لكل زائر، 1–10000 يومياً، و1–100 طلب خدمة." }, 400);
+        }
+        const limits = { perVisitor: values[0], perDay: values[1], perRequests: values[2] };
+        await saveAppLimits(env.DB, limits);
+        return reply({ ok: true, limits });
       }
 
       if (path === "/api/admin/dtc") {
@@ -1045,7 +1080,8 @@ export default {
           return reply({ error: "راجع الاسم ورقم الموبايل وبيانات السيارة والمكان." }, 400);
         }
         if (!(await turnstileOk(env, req, b.ts))) return reply(TS_FAIL, 403);
-        if (!(await takeLimit(env.DB, "req:" + await visitorKey(req), PER_REQUESTS))) {
+        const limits = await getAppLimits(env.DB);
+        if (!(await takeLimit(env.DB, "req:" + await visitorKey(req), limits.perRequests))) {
           return reply({ error: "وصلت للحد المسموح من الطلبات اليوم. كلمنا على واتساب." }, 429);
         }
         const id = crypto.randomUUID();
@@ -1065,7 +1101,8 @@ export default {
         const hist = (Array.isArray(b?.history) ? b.history : []).slice(-8).map(h => ({ r: h && h.role === "user" ? "المستخدم" : "الميكانيكي", t: clean(h && h.text, 900) })).filter(h => h.t);
         if (!q) return reply({ error: "اكتب وصف المشكلة أولاً." }, 400);
         if (!(await turnstileOk(env, req, b?.ts))) return reply(TS_FAIL, 403);
-        const [personal, global] = await Promise.all([takeLimit(env.DB, await visitorKey(req), PER_VISITOR), takeLimit(env.DB, "all", PER_DAY)]);
+        const limits = await getAppLimits(env.DB);
+        const [personal, global] = await Promise.all([takeLimit(env.DB, await visitorKey(req), limits.perVisitor), takeLimit(env.DB, "all", limits.perDay)]);
         if (!personal || !global) return reply({ error: "وصلت للحد المسموح من الأسئلة اليوم. حاول غداً أو تواصل معنا عبر واتساب." }, 429);
         const codes = [...new Set((q.match(/\b[PBCU][0-3][0-9A-F]{3}\b/gi) || []).map(c => c.toUpperCase()))].slice(0, 4);
         let dbNotes = "";
@@ -1093,7 +1130,8 @@ export default {
         const kind = b?.kind === "maintenance" ? "maintenance" : "specs", lang = b?.lang === "en" ? "en" : "ar";
         if (!make || !model || !Number.isInteger(year) || year < 1950 || year > 2035) return reply({ error: "حدد الماركة والموديل والسنة." }, 400);
         if (!(await turnstileOk(env, req, b?.ts))) return reply(TS_FAIL, 403);
-        const [personal, global] = await Promise.all([takeLimit(env.DB, await visitorKey(req), PER_VISITOR), takeLimit(env.DB, "all", PER_DAY)]);
+        const limits = await getAppLimits(env.DB);
+        const [personal, global] = await Promise.all([takeLimit(env.DB, await visitorKey(req), limits.perVisitor), takeLimit(env.DB, "all", limits.perDay)]);
         if (!personal || !global) return reply({ error: "وصلت للحد المسموح من عمليات الذكاء الاصطناعي اليوم. حاول غداً." }, 429);
         const car = year + " " + make + " " + model + (engine && engine !== "غير محدد" ? " " + engine : "");
         const task = lang === "en"
