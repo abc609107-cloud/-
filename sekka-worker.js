@@ -504,7 +504,7 @@ const ADMIN_HTML = String.raw`<!doctype html>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:20px;background:#f3f6f4;color:#172820;font:16px system-ui,Arial}main{max-width:1000px;margin:auto}.card{background:#fff;padding:20px;margin:14px 0;border-radius:14px;box-shadow:0 3px 15px #0001}input,button,select{font:inherit;padding:11px;border:1px solid #ccd8d1;border-radius:8px}input{width: min(100%,420px)}button{background:#087451;color:#fff;border:0;cursor:pointer;margin:4px}#app{display:none}.error{color:#b42318}.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#e8f2ed;padding:14px;border-radius:10px;min-width:130px}table{border-collapse:collapse;width:100%;min-width:760px}td,th{padding:10px;border-bottom:1px solid #e5e9e6;text-align:right}.scroll{overflow:auto}#msg{min-height:24px}
 </style></head><body><main>
-<h1>لوحة تحكم سِكّة</h1>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h1>لوحة تحكم سِكّة</h1><button id="adminLang" type="button" style="background:#344b40">EN</button></div>
 <section class="card" id="login"><p>أدخل رمز الإدارة ADMIN_TOKEN</p><input id="token" type="password" autocomplete="current-password" placeholder="رمز الإدارة"><button id="go" type="button">دخول</button><p id="msg" class="error"></p></section>
 <section id="app"><div class="stats"><div class="stat">كل الطلبات: <b id="total">0</b></div><div class="stat">جديدة: <b id="fresh">0</b></div><div class="stat">مكتملة: <b id="done">0</b></div></div>
 <div class="card"><button id="refresh" type="button">تحديث</button><button id="out" type="button">خروج</button><select id="filter"><option value="all">كل الحالات</option><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="in_progress">قيد التنفيذ</option><option value="done">مكتمل</option><option value="cancelled">ملغي</option></select><p id="status"></p><div class="scroll"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>السيارة</th><th>الخدمة والمشكلة</th><th>المكان</th><th>الحالة</th></tr></thead><tbody id="rows"></tbody></table></div></div>
@@ -533,6 +533,27 @@ el("dtForm").onsubmit=async function(ev){ev.preventDefault();try{await gapi("/ap
 el("dtReset").onclick=function(){el("dtForm").reset();el("dtId").value=""};el("dtSearch").oninput=function(){clearTimeout(window.__dt);window.__dt=setTimeout(dtLoad,350)};
 el("refresh").onclick=function(){load();spLoad();ovLoad();dtLoad()};el("out").onclick=logout;el("filter").onchange=render;
 if(token){el("login").style.display="none";el("app").style.display="block";load();spLoad();ovLoad();dtLoad()}
+
+// Bilingual admin interface, including rows and messages rendered after API calls.
+var adminDict={
+"لوحة تحكم سِكّة":"SEKKA Admin Dashboard","أدخل رمز الإدارة ADMIN_TOKEN":"Enter the ADMIN_TOKEN","رمز الإدارة":"Admin token","دخول":"Sign in","كل الطلبات: ":"All requests: ","جديدة: ":"New: ","مكتملة: ":"Completed: ",
+"تحديث":"Refresh","خروج":"Log out","كل الحالات":"All statuses","جديد":"New","تم التواصل":"Contacted","قيد التنفيذ":"In progress","مكتمل":"Completed","ملغي":"Cancelled","التاريخ":"Date","العميل":"Customer","السيارة":"Vehicle","الخدمة والمشكلة":"Service & issue","المكان":"Location","الحالة":"Status","لا توجد طلبات.":"No requests found.",
+"الإعلانات والموردين":"Sponsors & providers","اسم المعلن":"Sponsor name","النوع (ورشة، قطع غيار...)":"Type (workshop, parts...)","وصف قصير":"Short description","موبايل 01xxxxxxxxx":"Mobile number","رابط https:// (اختياري)":"HTTPS link (optional)","إضافة":"Add","نظرة عامة":"Overview","إدارة أكواد الأعطال":"Manage fault codes",
+"أضف كود أو عدّله من مصدر موثوق. الأكواد المُدخلة هنا بتتعلّم بأنها من إدخال الإدارة.":"Add or edit a code using a trusted source. Admin-entered codes are marked accordingly.",
+"الكود مثل P0300":"Code, e.g. P0300","الاسم / الوصف":"Title / description","النظام (محرك، فرامل...)":"System (engine, brakes...)","متوسط":"Medium","منخفض":"Low","عالي":"High","الماركة (فاضي = كود عام)":"Make (blank = generic)","الموديل (اختياري)":"Model (optional)","أعراض / ملاحظات":"Symptoms / notes","حفظ":"Save","جديد":"New","ابحث في الأكواد":"Search codes","ظاهر":"Visible","مخفي":"Hidden","إخفاء":"Hide","إظهار":"Show","حذف":"Delete","تعديل":"Edit","عام":"General","تم تحميل البيانات":"Data loaded","جارٍ تحميل الطلبات...":"Loading requests...","جارٍ التحقق...":"Verifying...","أدخل رمز الإدارة أولاً":"Enter the admin token first","تمت الإضافة":"Added successfully","تم الحفظ":"Saved successfully","مفيش إعلانات.":"No sponsors yet.","حذف الكود؟":"Delete this code?","الطلبات":"Requests","أكواد الأعطال":"Fault codes","أكواد من الإدارة":"Admin-entered codes","أسئلة AI اليوم":"AI questions today","أسئلة AI آخر 7 أيام":"AI questions in last 7 days","زوار AI اليوم":"AI visitors today","إعلانات فعّالة":"Active sponsors"
+};
+function adminTranslate(lang){
+ var en=lang==="en";document.documentElement.lang=en?"en":"ar";document.documentElement.dir=en?"ltr":"rtl";
+ var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+ while((n=walker.nextNode())){if(!n.nodeValue.trim())continue;var raw=n.__sekkaAdminOriginal||n.nodeValue;if(!n.__sekkaAdminOriginal)n.__sekkaAdminOriginal=raw;var key=raw.trim(),next=en&&adminDict[key]?raw.replace(key,adminDict[key]):raw;if(n.nodeValue!==next)n.nodeValue=next}
+ document.querySelectorAll("input,button,select").forEach(function(x){["placeholder","title","aria-label"].forEach(function(a){var v=x.getAttribute(a);if(!v)return;var k="adminOriginal"+a;if(!x.dataset[k])x.dataset[k]=v;var original=x.dataset[k],next=en&&adminDict[original]?adminDict[original]:original;if(v!==next)x.setAttribute(a,next)})});
+ var b=el("adminLang");if(b)b.textContent=en?"عربي":"EN";
+ try{localStorage.setItem("sekka-lang",lang)}catch(e){}
+}
+var adminInitial="ar";try{adminInitial=localStorage.getItem("sekka-lang")==="en"?"en":"ar"}catch(e){}
+adminTranslate(adminInitial);
+el("adminLang").onclick=function(){adminTranslate(document.documentElement.lang==="ar"?"en":"ar")};
+var adminObserver=new MutationObserver(function(){if(document.documentElement.lang==="en")adminTranslate("en")});adminObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script></body></html>`;
 
