@@ -896,6 +896,7 @@ function headers(extra = {}) {
   return {
     "content-type": "text/html; charset=utf-8",
     "x-content-type-options": "nosniff",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
     "referrer-policy": "strict-origin-when-cross-origin",
     "permissions-policy": "camera=(), microphone=(), geolocation=()",
     "content-security-policy": "default-src 'self' https: data:; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://generativelanguage.googleapis.com; img-src 'self' data: https:; base-uri 'self'; form-action 'self' https://wa.me",
@@ -947,23 +948,24 @@ const ADMIN_HTML = String.raw`<!doctype html>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h1>لوحة تحكم سِكّة</h1><button id="adminLang" type="button" style="background:#344b40">English</button></div>
 <section class="card" id="login"><p>أدخل رمز الإدارة ADMIN_TOKEN</p><input id="token" type="password" autocomplete="current-password" placeholder="رمز الإدارة"><button id="go" type="button">دخول</button><p id="msg" class="error"></p></section>
 <section id="app"><div class="stats"><div class="stat">كل الطلبات: <b id="total">0</b></div><div class="stat">جديدة: <b id="fresh">0</b></div><div class="stat">مكتملة: <b id="done">0</b></div></div>
-<div class="card"><button id="refresh" type="button">تحديث</button><button id="out" type="button">خروج</button><select id="filter"><option value="all">كل الحالات</option><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="in_progress">قيد التنفيذ</option><option value="done">مكتمل</option><option value="cancelled">ملغي</option></select><p id="status"></p><div class="scroll"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>السيارة</th><th>الخدمة والمشكلة</th><th>المكان</th><th>الحالة</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="card"><button id="refresh" type="button">تحديث</button><button id="out" type="button">خروج</button><input id="rqSearch" placeholder="بحث في الطلبات (اسم، موبايل، خدمة...)"><select id="filter"><option value="all">كل الحالات</option><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="in_progress">قيد التنفيذ</option><option value="done">مكتمل</option><option value="cancelled">ملغي</option></select><p id="status"></p><div class="scroll"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>السيارة</th><th>الخدمة والمشكلة</th><th>المكان</th><th>الحالة</th></tr></thead><tbody id="rows"></tbody></table></div></div>
 <div class="card"><h2>الإعلانات والموردين</h2><form id="spForm"><input id="spName" maxlength="80" placeholder="اسم المعلن" required><input id="spCat" maxlength="40" placeholder="النوع (ورشة، قطع غيار...)"><input id="spDesc" maxlength="200" placeholder="وصف قصير"><input id="spPhone" placeholder="موبايل 01xxxxxxxxx"><input id="spLink" placeholder="رابط https:// (اختياري)"><button type="submit">إضافة</button></form><p id="spMsg"></p><div class="scroll"><table><tbody id="spRows"></tbody></table></div></div>
 <div class="card"><h2>نظرة عامة</h2><div class="stats" id="ovStats"></div><p id="ovLimits" class="error" style="color:#4d6359"></p></div>
 <div class="card"><h2>إعدادات حدود الاستخدام</h2><p>تعديل الحدود اليومية للمساعد الذكي وطلبات الخدمة. القيم تُحفظ في D1 ولا تحتاج إلى Migration يدوية.</p><form id="limitsForm"><label>عمليات الذكاء الاصطناعي لكل زائر يومياً<input id="limVisitor" type="number" min="1" max="200" required></label><label>إجمالي عمليات الذكاء الاصطناعي يومياً لكل الزوار<input id="limDay" type="number" min="1" max="10000" required></label><label>طلبات الخدمة لكل زائر يومياً<input id="limRequests" type="number" min="1" max="100" required></label><button type="submit">حفظ الحدود</button></form><p id="limMsg" role="status"></p></div>
 <div class="card"><h2>إدارة أكواد الأعطال</h2><p style="color:#4d6359;font-size:14px">أضف كود أو عدّله من مصدر موثوق. الأكواد المُدخلة هنا بتتعلّم بأنها من إدخال الإدارة.</p><form id="dtForm"><input id="dtId" type="hidden"><input id="dtCode" maxlength="5" placeholder="الكود مثل P0300" required><input id="dtTitle" maxlength="200" placeholder="الاسم / الوصف" required><input id="dtSys" maxlength="60" placeholder="النظام (محرك، فرامل...)"><select id="dtSev"><option>متوسط</option><option>منخفض</option><option>عالي</option></select><input id="dtMake" maxlength="60" placeholder="الماركة (فاضي = كود عام)"><input id="dtModel" maxlength="80" placeholder="الموديل (اختياري)"><input id="dtSym" maxlength="600" placeholder="أعراض / ملاحظات"><button type="submit">حفظ</button><button type="button" id="dtReset">جديد</button></form><p id="dtMsg"></p><input id="dtSearch" placeholder="ابحث في الأكواد"><table><tbody id="dtRows"></tbody></table></div>
 <div class="card"><h2>مكتبة الكتالوجات</h2><p style="color:#4d6359;font-size:14px">أضف فهرس كتالوج بمصدره ورابطه (https). لا ترفع ملفات محمية، الرابط يفتح من موقع المصدر.</p><form id="lbForm"><input id="lbTitle" maxlength="200" placeholder="عنوان الكتالوج" required><select id="lbKind"><option value="service_manual">دليل خدمة</option><option value="repair_manual">دليل إصلاح</option><option value="wiring">مخططات توصيل</option><option value="parts_catalog">كتالوج قطع</option><option value="other">أخرى</option></select><input id="lbMake" maxlength="60" placeholder="الماركة"><input id="lbModel" maxlength="80" placeholder="الموديل"><input id="lbFrom" type="number" placeholder="من سنة"><input id="lbTo" type="number" placeholder="إلى سنة"><input id="lbDesc" maxlength="500" placeholder="وصف قصير"><input id="lbSrc" maxlength="120" placeholder="اسم المصدر (إجباري)" required><input id="lbUrl" maxlength="500" placeholder="رابط المصدر https://..."><input id="lbLic" maxlength="200" placeholder="ملاحظة الترخيص"><button type="submit">إضافة</button></form><p id="lbMsg"></p><table><tbody id="lbRows"></tbody></table></div>
+<div class="card"><h2>تصدير وسجل النظام</h2><div><button type="button" id="exReq">تصدير الطلبات CSV</button><button type="button" id="exDtc">تصدير أكواد الأعطال CSV</button><button type="button" id="erClear">مسح سجل الأخطاء</button></div><p id="exMsg"></p><h3>آخر الأخطاء</h3><table><tbody id="erRows"></tbody></table></div>
 </section>
 </main><script>
 (function(){
-var token=sessionStorage.getItem("sekka_admin_token")||"",items=[];
+var token=sessionStorage.getItem("sekka_admin_token")||"",items=[],rqQ="";
 function el(id){return document.getElementById(id)}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function logout(){token="";sessionStorage.removeItem("sekka_admin_token");el("app").style.display="none";el("login").style.display="block"}
 async function api(method,body){var opt={method:method||"GET",headers:{"authorization":"Bearer "+token,"content-type":"application/json"}};if(body)opt.body=JSON.stringify(body);var response=await fetch("/api/admin/requests",opt);var data=await response.json().catch(function(){return {error:"استجابة الخادم غير مفهومة"}});if(!response.ok)throw new Error(data.error||("خطأ HTTP "+response.status));return data}
-function render(){var f=el("filter").value,labels={new:"جديد",contacted:"تم التواصل",in_progress:"قيد التنفيذ",done:"مكتمل",cancelled:"ملغي"};var rows=items.filter(function(x){return f==="all"||x.status===f});el("rows").innerHTML=rows.map(function(x){return "<tr><td>"+esc(new Date(x.created_at).toLocaleString(document.documentElement.lang==="en"?"en-US":"ar-EG"))+"</td><td><b>"+esc(x.name)+"</b><br>"+esc(x.phone)+"</td><td>"+esc(x.make)+" "+esc(x.model)+"<br>"+esc(x.year||"")+" "+esc(x.engine||"")+"</td><td>"+esc(x.service)+"<br>"+esc(x.problem||"—")+"</td><td>"+esc(x.location)+"</td><td><select data-id='"+esc(x.id)+"'>"+Object.keys(labels).map(function(k){return "<option value='"+k+"' "+(x.status===k?"selected":"")+">"+labels[k]+"</option>"}).join("")+"</select></td></tr>"}).join("")||"<tr><td colspan='6'>لا توجد طلبات.</td></tr>";Array.prototype.forEach.call(document.querySelectorAll("select[data-id]"),function(sel){sel.onchange=async function(){try{await api("PATCH",{id:sel.getAttribute("data-id"),status:sel.value});await load()}catch(e){el("status").textContent=e.message}}})}
+function render(){var f=el("filter").value,labels={new:"جديد",contacted:"تم التواصل",in_progress:"قيد التنفيذ",done:"مكتمل",cancelled:"ملغي"};var rows=items.filter(function(x){return (f==="all"||x.status===f)&&(!rqQ||[x.name,x.phone,x.service,x.location,x.make,x.model,x.problem].join(" ").toLowerCase().indexOf(rqQ)>-1)});el("rows").innerHTML=rows.map(function(x){return "<tr><td>"+esc(new Date(x.created_at).toLocaleString(document.documentElement.lang==="en"?"en-US":"ar-EG"))+"</td><td><b>"+esc(x.name)+"</b><br>"+esc(x.phone)+"</td><td>"+esc(x.make)+" "+esc(x.model)+"<br>"+esc(x.year||"")+" "+esc(x.engine||"")+"</td><td>"+esc(x.service)+"<br>"+esc(x.problem||"—")+"</td><td>"+esc(x.location)+"</td><td><select data-id='"+esc(x.id)+"'>"+Object.keys(labels).map(function(k){return "<option value='"+k+"' "+(x.status===k?"selected":"")+">"+labels[k]+"</option>"}).join("")+"</select></td></tr>"}).join("")||"<tr><td colspan='6'>لا توجد طلبات.</td></tr>";Array.prototype.forEach.call(document.querySelectorAll("select[data-id]"),function(sel){sel.onchange=async function(){try{await api("PATCH",{id:sel.getAttribute("data-id"),status:sel.value});await load()}catch(e){el("status").textContent=e.message}}})}
 async function load(){el("status").textContent="جارٍ تحميل الطلبات...";try{var d=await api("GET");items=d.requests||[];el("total").textContent=d.stats.total||0;el("fresh").textContent=d.stats.new||0;el("done").textContent=d.stats.done||0;render();el("status").textContent="تم تحميل البيانات"}catch(e){el("status").textContent=e.message;if(e.message.indexOf("مصرح")!==-1)logout()}}
-el("token").addEventListener("keydown",function(ev){if(ev.key==="Enter")el("go").click()});el("go").onclick=async function(){token=el("token").value.trim();if(!token){el("msg").textContent="أدخل رمز الإدارة أولاً";return}el("msg").textContent="جارٍ التحقق...";try{var d=await api("GET");sessionStorage.setItem("sekka_admin_token",token);el("msg").textContent="";el("login").style.display="none";el("app").style.display="block";items=d.requests||[];el("total").textContent=d.stats.total||0;el("fresh").textContent=d.stats.new||0;el("done").textContent=d.stats.done||0;render();el("status").textContent="تم تحميل البيانات";spLoad();ovLoad();dtLoad();lbLoad()}catch(e){el("msg").textContent=e.message;token=""}};
+el("token").addEventListener("keydown",function(ev){if(ev.key==="Enter")el("go").click()});el("go").onclick=async function(){token=el("token").value.trim();if(!token){el("msg").textContent="أدخل رمز الإدارة أولاً";return}el("msg").textContent="جارٍ التحقق...";try{var d=await api("GET");sessionStorage.setItem("sekka_admin_token",token);el("msg").textContent="";el("login").style.display="none";el("app").style.display="block";items=d.requests||[];el("total").textContent=d.stats.total||0;el("fresh").textContent=d.stats.new||0;el("done").textContent=d.stats.done||0;render();el("status").textContent="تم تحميل البيانات";spLoad();ovLoad();dtLoad();lbLoad();erLoad()}catch(e){el("msg").textContent=e.message;token=""}};
 async function sapi(method,body){var opt={method:method,headers:{"authorization":"Bearer "+token,"content-type":"application/json"}};if(body)opt.body=JSON.stringify(body);var r=await fetch("/api/admin/sponsors",opt);var d=await r.json().catch(function(){return {error:"استجابة غير مفهومة"}});if(!r.ok)throw new Error(d.error||"خطأ");return d}
 async function spLoad(){try{var d=await sapi("GET");el("spRows").innerHTML=(d.sponsors||[]).map(function(x){return "<tr><td><b>"+esc(x.name)+"</b><br>"+esc(x.category||"")+"</td><td>"+esc(x.description||"")+"<br>"+esc(x.phone||"")+" "+esc(x.link||"")+"</td><td>"+(x.active?"ظاهر":"مخفي")+"</td><td><button data-sp='"+esc(x.id)+"' data-a='"+(x.active?0:1)+"' type='button'>"+(x.active?"إخفاء":"إظهار")+"</button><button data-sp='"+esc(x.id)+"' data-del='1' type='button' style='background:#b42318'>حذف</button></td></tr>"}).join("")||"<tr><td>مفيش إعلانات.</td></tr>";Array.prototype.forEach.call(document.querySelectorAll("button[data-sp]"),function(b){b.onclick=async function(){try{if(b.getAttribute("data-del"))await sapi("PATCH",{id:b.getAttribute("data-sp"),delete:true});else await sapi("PATCH",{id:b.getAttribute("data-sp"),active:b.getAttribute("data-a")==="1"});spLoad()}catch(e){el("spMsg").textContent=e.message}}})}catch(e){el("spMsg").textContent=e.message}}
 el("spForm").onsubmit=async function(ev){ev.preventDefault();try{await sapi("POST",{name:el("spName").value,category:el("spCat").value,description:el("spDesc").value,phone:el("spPhone").value,link:el("spLink").value});el("spForm").reset();el("spMsg").textContent="تمت الإضافة";spLoad()}catch(e){el("spMsg").textContent=e.message}};
@@ -978,8 +980,13 @@ el("limitsForm").onsubmit=async function(ev){ev.preventDefault();el("limMsg").te
 async function lbLoad(){try{var d=await gapi("/api/admin/library");el("lbRows").innerHTML=(d.items||[]).map(function(x){return "<tr><td><b>"+esc(x.title)+"</b><br><small>"+esc(x.make||"")+" "+esc(x.model||"")+" · "+esc(x.source_name||"")+"</small></td><td><button type=\"button\" data-l=\""+x.id+"\">حذف</button></td></tr>"}).join("")}catch(e){el("lbMsg").textContent=e.message}}
 el("lbRows").onclick=async function(ev){var id=ev.target.dataset.l;if(!id||!window.confirm("حذف الكتالوج؟"))return;try{await gapi("/api/admin/library","DELETE",{id:Number(id)});lbLoad()}catch(e){el("lbMsg").textContent=e.message}};
 el("lbForm").onsubmit=async function(ev){ev.preventDefault();try{await gapi("/api/admin/library","POST",{title:el("lbTitle").value,kind:el("lbKind").value,make:el("lbMake").value,model:el("lbModel").value,year_from:el("lbFrom").value,year_to:el("lbTo").value,description:el("lbDesc").value,source_name:el("lbSrc").value,source_url:el("lbUrl").value,license_note:el("lbLic").value});el("lbForm").reset();el("lbMsg").textContent="تمت الإضافة";lbLoad()}catch(e){el("lbMsg").textContent=e.message}};
-el("refresh").onclick=function(){load();spLoad();ovLoad();dtLoad();lbLoad()};el("out").onclick=logout;el("filter").onchange=render;
-if(token){el("login").style.display="none";el("app").style.display="block";load();spLoad();ovLoad();dtLoad();lbLoad()}
+async function erLoad(){try{var d=await gapi("/api/admin/errors");el("erRows").innerHTML=(d.items||[]).map(function(x){return "<tr><td><small>"+esc(x.created_at)+"</small></td><td>"+esc(x.path)+"<br><small>"+esc(x.message)+"</small></td></tr>"}).join("")||"<tr><td>لا توجد أخطاء مسجلة</td></tr>"}catch(e){el("exMsg").textContent=e.message}}
+async function dl(type){try{var r=await fetch("/api/admin/export?type="+type,{headers:{"authorization":"Bearer "+token}});if(!r.ok)throw new Error("تعذر التصدير");var b=await r.blob();var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="sekka-"+type+".csv";document.body.appendChild(a);a.click();a.remove();el("exMsg").textContent="تم التصدير"}catch(e){el("exMsg").textContent=e.message}}
+el("exReq").onclick=function(){dl("requests")};el("exDtc").onclick=function(){dl("dtc")};
+el("erClear").onclick=async function(){try{await gapi("/api/admin/errors","DELETE");erLoad()}catch(e){el("exMsg").textContent=e.message}};
+el("rqSearch").oninput=function(){rqQ=el("rqSearch").value.trim().toLowerCase();render()};
+el("refresh").onclick=function(){load();spLoad();ovLoad();dtLoad();lbLoad();erLoad()};el("out").onclick=logout;el("filter").onchange=render;
+if(token){el("login").style.display="none";el("app").style.display="block";load();spLoad();ovLoad();dtLoad();lbLoad();erLoad()}
 
 // Bilingual admin interface, including rows and messages rendered after API calls.
 var adminDict={
@@ -1233,6 +1240,17 @@ async function ensureLibrary(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS tech_catalogs (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'other', make TEXT, model TEXT, year_from INTEGER, year_to INTEGER, description TEXT, source_name TEXT, source_url TEXT, license_note TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
   libReady = true;
 }
+let errReady = false;
+async function ensureErrLog(db) {
+  if (errReady) return;
+  await db.prepare("CREATE TABLE IF NOT EXISTS error_log (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT, message TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+  errReady = true;
+}
+async function logError(env, path, err) {
+  try { await ensureErrLog(env.DB); await env.DB.prepare("INSERT INTO error_log(path,message) VALUES (?,?)").bind(clean(path, 120), clean(String(err && err.message || err), 300)).run(); } catch (e) { /* logging must never break a request */ }
+}
+function csvCell(v) { let s = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
+function toCsv(cols, rows) { return "\ufeff" + [cols.join(",")].concat((rows || []).map(r => cols.map(c => csvCell(r[c])).join(","))).join("\r\n"); }
 async function ensureSponsors(db) {
   if (sponsorsReady) return;
   await db.prepare("CREATE TABLE IF NOT EXISTS sponsors (id TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT, description TEXT, phone TEXT, link TEXT, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)").run();
@@ -1285,6 +1303,28 @@ export default {
     if (!env.DB) return reply({ error: "قاعدة البيانات غير مربوطة. اربط D1 باسم DB وشغّل schema.sql." }, 503);
 
     try {
+
+      if (path === "/api/admin/errors") {
+        if (!isAdmin(req, env)) return reply({ error: "غير مصرح" }, 401);
+        await ensureErrLog(env.DB);
+        if (req.method === "DELETE") { await env.DB.prepare("DELETE FROM error_log").run(); return reply({ ok: true }); }
+        const rs = await env.DB.prepare("SELECT id,path,message,created_at FROM error_log ORDER BY id DESC LIMIT 50").all();
+        return reply({ items: rs.results || [] });
+      }
+
+      if (path === "/api/admin/export" && req.method === "GET") {
+        if (!isAdmin(req, env)) return reply({ error: "غير مصرح" }, 401);
+        const type = url.searchParams.get("type");
+        let cols, rs;
+        if (type === "requests") {
+          cols = ["id", "created_at", "name", "phone", "make", "model", "year", "engine", "service", "location", "problem", "status"];
+          rs = await env.DB.prepare("SELECT id,created_at,name,phone,make,model,year,engine,service,location,problem,status FROM service_requests ORDER BY created_at DESC LIMIT 5000").all();
+        } else if (type === "dtc") {
+          cols = ["code", "make", "model", "system", "title", "symptoms", "severity"];
+          rs = await env.DB.prepare("SELECT code,make,model,system,title,symptoms,severity FROM dtc_codes ORDER BY code LIMIT 5000").all();
+        } else return reply({ error: "نوع التصدير غير معروف" }, 400);
+        return new Response(toCsv(cols, rs.results), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": "attachment; filename=sekka-" + type + ".csv", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+      }
 
       if (path === "/api/admin/requests") {
         const expected = clean(env.ADMIN_TOKEN, 300);
@@ -1653,6 +1693,7 @@ export default {
       return reply({ error: "المسار غير موجود" }, 404);
     } catch (err) {
       console.log("Worker error", String(err));
+      await logError(env, new URL(req.url).pathname, err);
       return reply({ error: "حدث خطأ داخلي. حاول مرة أخرى بعد قليل." }, 500);
     }
   }
