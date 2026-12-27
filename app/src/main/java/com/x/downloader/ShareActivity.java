@@ -31,7 +31,7 @@ public class ShareActivity extends Activity {
         if (url == null) {
             Toast.makeText(this, "مفيش لينك", Toast.LENGTH_LONG).show();
         } else {
-            startForegroundService(new Intent(this, DownloadService.class).putExtra("url", url));
+            startForegroundService(new Intent(this, DownloadService.class).setAction(DownloadService.ADD).putExtra("url", url));
             Toast.makeText(this, "بدأ التحميل", Toast.LENGTH_SHORT).show();
         }
         finish();
