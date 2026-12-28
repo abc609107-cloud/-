@@ -49,12 +49,18 @@ public class MainActivity extends Activity {
             startActivity(new Intent(this, ShareActivity.class).putExtra(Intent.EXTRA_TEXT, input.getText().toString()));
             input.setText("");
         }));
+        box.addView(button("🎵 ملصق صوتي من فيديو على الموبايل", () ->
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("video/*"), 1)));
         box.addView(text("سجل التحميلات", 20));
 
         list = column();
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
         box.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView rights = text("© 2026 اكس. يستخدم youtubedl-android برخصة GPL-3.0\nالكود: github.com/abc609107-cloud/- (فرع x-app)", 12);
+        rights.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        box.addView(rights);
         setContentView(box);
     }
 
@@ -105,12 +111,24 @@ public class MainActivity extends Activity {
         row.addView(text(label, 16));
 
         LinearLayout buttons = new LinearLayout(this);
-        if (status.equals(Store.DONE)) buttons.addView(button("فتح", () -> open(o.optString("uri"))));
+        if (status.equals(Store.DONE)) {
+            buttons.addView(button("فتح", () -> open(o.optString("uri"))));
+            buttons.addView(button("🎵 ملصق", () -> sticker(Uri.parse(o.optString("uri")))));
+        }
         else if (active) buttons.addView(button("إيقاف", () -> send(DownloadService.PAUSE, id)));
         else buttons.addView(button("استمرار", () -> send(DownloadService.RESUME, id)));
         buttons.addView(button("مسح من السجل", () -> send(DownloadService.DELETE, id)));
         row.addView(buttons);
         return row;
+    }
+
+    private void sticker(Uri video) {
+        startActivity(new Intent(this, StickerActivity.class).setData(video));
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request == 1 && result == RESULT_OK && data != null) sticker(data.getData());
     }
 
     private void send(String action, String id) {
