@@ -1,6 +1,7 @@
 package com.x.downloader;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -24,7 +25,17 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.VideoView;
 
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
+import androidx.media3.transformer.Composition;
+import androidx.media3.transformer.ExportException;
+import androidx.media3.transformer.ExportResult;
+import androidx.media3.transformer.Transformer;
+
+import java.io.File;
+import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.nio.file.Files;
 import java.util.Locale;
 
 /** ملصق صوتي: المستخدم يحدد بداية ونهاية، والصوت في الجزء ده يتحفظ ويتشارك. */
@@ -34,7 +45,8 @@ public class StickerActivity extends Activity {
     private VideoView video;
     private SeekBar from, to;
     private TextView range;
-    private Button save;
+    private Button save, saveVideo;
+    private Transformer transformer;
 
     private final Runnable stopAtEnd = new Runnable() {
         @Override
@@ -49,6 +61,12 @@ public class StickerActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         source = getIntent().getData();
+        if (source == null) source = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
+        if (source == null) {
+            toast("مفيش فيديو");
+            finish();
+            return;
+        }
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -79,8 +97,14 @@ public class StickerActivity extends Activity {
         });
         box.addView(play);
 
+        saveVideo = new Button(this);
+        saveVideo.setText("حفظ ومشاركة: فيديو بالصوت");
+        saveVideo.setEnabled(false);
+        saveVideo.setOnClickListener(v -> exportVideo());
+        box.addView(saveVideo);
+
         save = new Button(this);
-        save.setText("حفظ ومشاركة الملصق");
+        save.setText("حفظ ومشاركة: صوت بس");
         save.setEnabled(false);
         save.setOnClickListener(v -> export());
         box.addView(save);
@@ -95,6 +119,7 @@ public class StickerActivity extends Activity {
             to.setProgress(Math.min(length, 10000));
             video.seekTo(1);
             save.setEnabled(true);
+            saveVideo.setEnabled(true);
             show();
         });
         video.setOnErrorListener((player, what, extra) -> {
@@ -108,8 +133,14 @@ public class StickerActivity extends Activity {
     @Override
     protected void onPause() {
         handler.removeCallbacks(stopAtEnd);
-        video.pause();
+        if (video != null) video.pause();
         super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (transformer != null) transformer.cancel();
+        super.onDestroy();
     }
 
     private TextView label(String value) {
@@ -170,11 +201,7 @@ public class StickerActivity extends Activity {
                 runOnUiThread(() -> {
                     save.setEnabled(true);
                     toast("اتحفظ في Music/X");
-                    Intent send = new Intent(Intent.ACTION_SEND)
-                            .setType(type[0])
-                            .putExtra(Intent.EXTRA_STREAM, clip)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(Intent.createChooser(send, "مشاركة الملصق"));
+                    share(clip, type[0]);
                 });
             } catch (Exception e) {
                 Log.e("X", "sticker failed", e);
@@ -184,6 +211,89 @@ public class StickerActivity extends Activity {
                 });
             }
         }).start();
+    }
+
+    private void share(Uri clip, String type) {
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType(type)
+                .putExtra(Intent.EXTRA_STREAM, clip)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(ClipData.newRawUri(null, clip));
+        startActivity(Intent.createChooser(send, "مشاركة الملصق"));
+    }
+
+    private void busy(boolean busy) {
+        save.setEnabled(!busy);
+        saveVideo.setEnabled(!busy);
+        saveVideo.setText(busy ? "جاري التجهيز..." : "حفظ ومشاركة: فيديو بالصوت");
+    }
+
+    /** يقص الجزء المحدد صورة وصوت في ملف mp4. */
+    private void exportVideo() {
+        int start = from.getProgress(), end = to.getProgress();
+        if (end - start < 500) {
+            toast("خلي النهاية بعد البداية بنص ثانية على الأقل");
+            return;
+        }
+        video.pause();
+        busy(true);
+        File temp = new File(getCacheDir(), "sticker-" + System.currentTimeMillis() + ".mp4");
+        MediaItem item = new MediaItem.Builder()
+                .setUri(source)
+                .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(start)
+                        .setEndPositionMs(end)
+                        .build())
+                .build();
+        transformer = new Transformer.Builder(this)
+                .setVideoMimeType(MimeTypes.VIDEO_H264)
+                .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                .addListener(new Transformer.Listener() {
+                    @Override
+                    public void onCompleted(Composition composition, ExportResult result) {
+                        busy(false);
+                        try {
+                            Uri clip = keep(temp);
+                            toast("اتحفظ في المعرض، فولدر X");
+                            share(clip, "video/mp4");
+                        } catch (Exception e) {
+                            failed(e);
+                        } finally {
+                            temp.delete();
+                        }
+                    }
+
+                    @Override
+                    public void onError(Composition composition, ExportResult result, ExportException e) {
+                        busy(false);
+                        temp.delete();
+                        failed(e);
+                    }
+                })
+                .build();
+        transformer.start(item, temp.getAbsolutePath());
+    }
+
+    private void failed(Exception e) {
+        Log.e("X", "video sticker failed", e);
+        toast("معرفتش أقص الفيديو ده");
+    }
+
+    private Uri keep(File file) throws Exception {
+        ContentResolver resolver = getContentResolver();
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, "x-" + file.getName());
+        values.put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4");
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/X");
+        Uri uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+        if (uri == null) throw new IllegalStateException("cannot create file");
+        try (OutputStream out = resolver.openOutputStream(uri)) {
+            Files.copy(file.toPath(), out);
+        } catch (Exception e) {
+            resolver.delete(uri, null, null);
+            throw e;
+        }
+        return uri;
     }
 
     /** ينسخ الصوت بين start و end (ميكروثانية) في ملف جديد من غير إعادة ضغط. */
